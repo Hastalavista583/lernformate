@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Angebotsvergleich Fly Bike Werke</title>
+<style>
+/* Layout: links die Aufgabe als Arbeitsfläche, rechts die Angebotsmappe mit Registern */
+:root{
+  --bg:#e9edf1; --surface:#ffffff; --ink:#17222e; --muted:#566473; --line:#d3dae2;
+  --accent:#d9480f; --accent-ink:#ffffff; --accent-soft:#fdebe2;
+  --ok:#1d7246; --ok-bg:#e2f2e9; --warn:#8a5300; --warn-bg:#fff2d6; --warn-strong:#ffe3ad; --bad:#b42318; --bad-bg:#fde8e6; --info-bg:#e7eef6;
+  --display:"Avenir Next Condensed", "Arial Narrow", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --body:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f151c; --surface:#18212b; --ink:#e6ecf2; --muted:#9caab8; --line:#2b3846;
+  --accent:#ff7a3d; --accent-ink:#1a0d05; --accent-soft:#3a2216;
+  --ok:#62d098; --ok-bg:#12301f; --warn:#f2bc63; --warn-bg:#30260f; --warn-strong:#45330c; --bad:#ff8f84; --bad-bg:#3a1815; --info-bg:#1c2a3a;
+  color-scheme: dark; }}
+:root[data-theme="dark"]{
+  --bg:#0f151c; --surface:#18212b; --ink:#e6ecf2; --muted:#9caab8; --line:#2b3846;
+  --accent:#ff7a3d; --accent-ink:#1a0d05; --accent-soft:#3a2216;
+  --ok:#62d098; --ok-bg:#12301f; --warn:#f2bc63; --warn-bg:#30260f; --warn-strong:#45330c; --bad:#ff8f84; --bad-bg:#3a1815; --info-bg:#1c2a3a;
+  color-scheme: dark; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg); color:var(--ink); font:17px/1.5 var(--body);}
+h1,h2,h3{font-family:var(--display); letter-spacing:.01em; text-wrap:balance; margin:0}
+h2{font-size:2rem; line-height:1.1}
+h3{font-size:1.35rem}
+h4{font-size:1rem; margin:1rem 0 .25rem}
+p{margin:.5rem 0}
+button{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+
+header{background:var(--ink); color:var(--bg); padding:.75rem clamp(16px,3vw,32px); display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; align-items:center; justify-content:space-between}
+header .marke{display:flex; flex-direction:column}
+header .marke small{font-size:.8rem; opacity:.75; text-transform:uppercase; letter-spacing:.08em}
+header h1{font-size:1.6rem}
+.status{display:flex; gap:1.25rem; align-items:center; flex-wrap:wrap; font-variant-numeric:tabular-nums}
+.status .wert{font-family:var(--display); font-size:1.4rem}
+.status .lbl{font-size:.75rem; opacity:.75; text-transform:uppercase; letter-spacing:.08em; display:block}
+#fortschritt{list-style:none; display:flex; gap:6px; margin:0; padding:0}
+#fortschritt button{width:32px; height:32px; border-radius:50%; border:2px solid color-mix(in srgb, var(--bg) 45%, transparent); background:none; color:inherit; display:grid; place-items:center; font-family:var(--display); font-size:1rem; padding:0}
+#fortschritt button:not(:disabled){cursor:pointer}
+#fortschritt button:not(:disabled):hover{transform:scale(1.1)}
+#fortschritt button:disabled{opacity:.6}
+#fortschritt li.aktiv button{border-color:var(--accent); color:var(--accent)}
+#fortschritt li.fertig button{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+
+main{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(16px,2.5vw,28px); padding:clamp(16px,2.5vw,28px); max-width:1320px; margin:0 auto; align-items:start}
+@media (max-width:900px){ main{grid-template-columns:1fr} }
+.karte{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:clamp(16px,2.5vw,28px)}
+#aufgabe{display:flex; flex-direction:column; gap:.75rem; border-top:5px solid var(--accent)}
+.kicker{font-size:.8rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); font-weight:700; margin:0}
+.station-kopf{display:flex; justify-content:space-between; align-items:center; gap:1rem}
+.pill{font-size:.78rem; font-weight:700; padding:.15rem .6rem; border-radius:99px; background:var(--accent-soft); color:var(--accent); white-space:nowrap}
+.nachricht{display:flex; gap:.85rem; background:var(--info-bg); border-radius:10px; padding:.85rem 1rem}
+.avatar{flex:none; width:42px; height:42px; border-radius:50%; background:var(--ink); color:var(--bg); display:grid; place-items:center; font-family:var(--display); font-size:1.05rem}
+.absender{font-weight:700; font-size:.85rem; color:var(--muted); margin:0}
+.frage{font-size:1.1rem; font-weight:600; max-width:62ch}
+.regeln{margin:.25rem 0; padding-left:1.2rem; color:var(--muted)}
+.regeln li{margin:.25rem 0}
+.optionen{display:grid; gap:.5rem}
+.option{text-align:left; padding:.7rem .9rem; border:2px solid var(--line); background:var(--surface); border-radius:8px; cursor:pointer; line-height:1.35}
+.option:hover:not(:disabled){border-color:var(--accent)}
+.option.gewaehlt{border-color:var(--accent); background:var(--accent-soft)}
+.option.check::before{content:""; display:inline-block; width:.9em; height:.9em; border:2px solid var(--muted); border-radius:3px; margin-right:.6rem; vertical-align:-.1em}
+.option.check.gewaehlt::before{background:var(--accent); border-color:var(--accent)}
+.option.versucht:not(.gewaehlt){border-style:dashed; color:var(--muted)}
+.option.korrekt{border-color:var(--ok); background:var(--ok-bg)}
+.option:disabled{cursor:default}
+.zahl{display:flex; align-items:center; gap:.6rem}
+.zahl input{font:inherit; font-size:1.25rem; font-variant-numeric:tabular-nums; width:min(260px,100%); padding:.55rem .75rem; border:2px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); text-align:right}
+.zahl input:focus{border-color:var(--accent); outline:none}
+.zahl span{font-weight:700; color:var(--muted)}
+.reihe{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem}
+@media (max-width:480px){ .reihe{grid-template-columns:1fr} }
+.platz{border:2px dashed var(--line); border-radius:8px; padding:.5rem .7rem; min-height:4rem}
+.platz span{display:block; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:700}
+.aktionen{display:flex; align-items:center; gap:1rem; flex-wrap:wrap}
+.primaer{background:var(--accent); color:var(--accent-ink); border:0; border-radius:8px; padding:.7rem 1.3rem; font-weight:700; cursor:pointer; align-self:flex-start}
+.primaer:hover{filter:brightness(1.08)}
+.unterlage{align-self:flex-start; background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:.25rem .8rem; font-size:.88rem; font-weight:600; color:var(--ink); cursor:pointer}
+.unterlage::before{content:"→ "; color:var(--accent)}
+.unterlage:hover{border-color:var(--accent)}
+.schema.eingabe thead th{font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); border-bottom:2px solid var(--line)}
+.schema.eingabe td{white-space:nowrap}
+.schema.eingabe input{font:inherit; font-variant-numeric:tabular-nums; width:9rem; padding:.3rem .5rem; border:2px solid var(--line); border-radius:6px; background:var(--surface); color:var(--ink); text-align:right}
+.schema.eingabe input.pct{width:4rem}
+.schema.eingabe input:focus{border-color:var(--accent); outline:none}
+.schema.eingabe input.ok{border-color:var(--ok); background:var(--ok-bg)}
+.schema.eingabe input.fehler{border-color:var(--bad); background:var(--bad-bg)}
+.schema.eingabe input.korrigiert{border-color:var(--bad); border-style:dashed}
+.schema.eingabe .einh{margin-left:.35rem; color:var(--muted); font-weight:600}
+.leise{background:none; border:0; color:var(--muted); text-decoration:underline; cursor:pointer; padding:0; align-self:flex-start}
+.versuche{color:var(--muted); font-size:.9rem; display:flex; align-items:center; gap:.5rem}
+.punkte-dots{display:inline-flex; gap:4px}
+.punkte-dots i{width:10px; height:10px; border-radius:50%; background:var(--accent)}
+.punkte-dots i.weg{background:var(--line)}
+.box{border-radius:8px; padding:.8rem 1rem; border-left:5px solid}
+.box .label{font-weight:700; margin-top:0}
+.box.ok{background:var(--ok-bg); border-color:var(--ok)}
+.box.ok .label{color:var(--ok)}
+.box.hinweis{background:var(--warn-bg); border-color:var(--warn)}
+.box.hinweis.stark{background:var(--warn-strong)}
+.box.hinweis .label{color:var(--warn)}
+.box.loesung{background:var(--bad-bg); border-color:var(--bad)}
+.box.loesung .label{color:var(--bad)}
+.box.info{background:var(--info-bg); border-color:var(--muted)}
+.diag{font-weight:600}
+.klein{font-size:.88rem; color:var(--muted)}
+details summary{cursor:pointer; font-weight:600; margin-top:.5rem}
+
+.schema, .nwa, .ergebnis{border-collapse:collapse; font-variant-numeric:tabular-nums; width:100%; margin:.5rem 0; font-size:.95rem}
+.schema th, .schema td{padding:.3rem .5rem; border-bottom:1px solid var(--line); text-align:left}
+.schema td.betrag{text-align:right; white-space:nowrap}
+.schema td.satz{color:var(--muted); font-size:.88rem}
+.schema tr.summe th, .schema tr.summe td{font-weight:700}
+.tabelle-wrap{overflow-x:auto}
+.nwa th, .nwa td, .ergebnis th, .ergebnis td{padding:.35rem .45rem; border:1px solid var(--line); text-align:center}
+.nwa thead th, .ergebnis thead th{background:var(--bg); font-size:.85rem}
+.nwa tbody th, .ergebnis td:first-child{text-align:left}
+.nwa tr.summe td, .nwa tr.summe th{font-weight:700}
+.nwa th small{display:block; font-weight:400; color:var(--muted); font-size:.75rem; line-height:1.2}
+.nwa td{white-space:nowrap}
+.nwa .gew{color:var(--muted); font-size:.85em; margin-left:.2rem}
+.nwa .gew::before{content:"("} .nwa .gew::after{content:")"}
+.ergebnis tr.sieger td{background:var(--ok-bg); font-weight:700}
+.gross{font-family:var(--display); font-size:3.2rem; line-height:1; margin:.25rem 0; font-variant-numeric:tabular-nums}
+.gross span{font-size:1.2rem; color:var(--muted)}
+.protokoll{padding-left:1.4rem; margin:.25rem 0}
+.protokoll li{padding:.2rem 0; border-bottom:1px solid var(--line)}
+.protokoll li span{display:inline-block; min-width:12rem}
+.protokoll b{color:var(--ok); font-weight:600}
+.protokoll b.null{color:var(--bad)}
+
+aside{position:sticky; top:16px; padding:0; overflow:hidden}
+@media (max-width:900px){ aside{position:static} }
+#tabs{display:flex; overflow-x:auto; border-bottom:1px solid var(--line); background:var(--bg)}
+#tabs button{border:0; background:none; padding:.7rem .9rem; cursor:pointer; white-space:nowrap; color:var(--muted); font-weight:600; border-bottom:3px solid transparent}
+#tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent); background:var(--surface)}
+#mappeInhalt{padding:clamp(16px,2.5vw,26px); max-height:calc(100vh - 140px); overflow-y:auto}
+@media (max-width:900px){ #mappeInhalt{max-height:none} }
+#mappeInhalt p{max-width:62ch}
+.ort{color:var(--muted); margin-top:0}
+.fakten{display:grid; gap:.4rem; margin:.75rem 0}
+.fakten div{display:grid; grid-template-columns:minmax(9rem,40%) 1fr; gap:.75rem; border-bottom:1px solid var(--line); padding:.3rem 0}
+.fakten dt{color:var(--muted)}
+.fakten dd{margin:0; font-weight:600; font-variant-numeric:tabular-nums}
+.leer{color:var(--muted)}
+@media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto !important} }
+</style>
+</head>
+<body>
+<noscript><div style="max-width:40rem;margin:1.5rem auto;padding:1.2rem 1.4rem;border:3px solid #bb3326;border-radius:12px;background:#fdebe8;color:#1f3347;font:17px/1.5 Arial,sans-serif">
+<p style="margin:0 0 .5rem;font-weight:700;font-size:1.2rem">Das Lernformat kann hier nicht starten.</p>
+<p style="margin:0 0 .5rem">Diese Vorschau führt keine Programme aus. Das passiert zum Beispiel, wenn du die Datei in Teams, in OneDrive oder auf dem iPad bzw. iPhone in der App „Dateien“ antippst.</p>
+<p style="margin:0">Scanne den QR-Code deiner Lehrkraft oder öffne den Link im Browser (Safari, Chrome, Edge). Dann startet das Lernformat direkt.</p>
+</div></noscript>
+<header>
+  <div class="marke"><small>Fly Bike Werke GmbH · Einkauf</small><h1>Angebotsvergleich</h1></div>
+  <ol id="fortschritt" aria-label="Fortschritt"></ol>
+  <div class="status">
+    <div><span class="lbl">Punkte</span><span class="wert" id="punkte">0</span></div>
+    <div><span class="lbl">Fall-Nr.</span><span class="wert" id="fallnr"></span></div>
+  </div>
+</header>
+<main>
+  <section id="aufgabe" class="karte" aria-live="polite"></section>
+  <aside class="karte" aria-label="Angebotsmappe">
+    <div id="tabs" role="tablist"></div>
+    <div id="mappeInhalt" role="tabpanel"></div>
+  </aside>
+</main>
+<script>
+// Fehleranzeige: zeigt technische Fehler sichtbar auf der Seite an (z. B. für Rückmeldungen von iPad/iPhone)
+window.addEventListener("error", function(e){
+  try{
+    var d=document.getElementById("fehlerbox");
+    if(!d){ d=document.createElement("div"); d.id="fehlerbox";
+      d.setAttribute("style","position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;padding:.7rem 1rem;border:2px solid #bb3326;border-radius:10px;background:#fdebe8;color:#1f3347;font:14px/1.4 Arial,sans-serif");
+      (document.body||document.documentElement).appendChild(d); }
+    d.textContent="Technischer Fehler – bitte Screenshot an die Lehrkraft: "+(e.message||"unbekannt")+" (Zeile "+(e.lineno||"?")+")";
+  }catch(x){}
+});
+</script>
+<script>
+// ===== Fallgenerator Angebotsvergleich (reine Logik, ohne DOM) =====
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const c2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+// Mischen nach Fisher-Yates: liefert in jedem Browser dieselbe Reihenfolge (gleiche Fall-Nummer = gleicher Fall)
+const mische = (arr, r) => { const a = arr.slice(); for (let i=a.length-1; i>0; i--){ const j = Math.floor(r()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
+
+const PRODUKTE = [
+  {name:"LED-Lichtsets", min:18, max:28},
+  {name:"Scheibenbremsen-Sets", min:35, max:55},
+  {name:"Fahrradsättel", min:15, max:25},
+  {name:"Federgabeln", min:70, max:110},
+  {name:"Gepäckträger", min:14, max:22},
+  {name:"Pedalpaare", min:10, max:16},
+  {name:"Fahrradständer", min:9, max:15},
+  {name:"Lenker", min:16, max:26},
+  {name:"Kettenschaltungen", min:28, max:40},
+  {name:"Schutzblech-Sets", min:8, max:14}
+];
+const NAMEN_A = [["Lumina GmbH","Köln"],["Radteile Weber GmbH","Hannover"],["Brenner Komponenten GmbH","Kassel"],["Nordrad Technik GmbH","Dortmund"],["Kessler Bike Parts GmbH","Mannheim"],["Rheintal Zweirad GmbH","Koblenz"]];
+const NAMEN_B = [["Fietsdelen B.V.","Utrecht"],["Velo Parts B.V.","Eindhoven"],["Ciclo Veneto S.r.l.","Verona"],["Rowerex Sp. z o.o.","Posen"],["Cykelhuset A/S","Aarhus"],["Moto Vélo S.A.R.L.","Lyon"]];
+const NAMEN_C = [["Helios KG","Bielefeld"],["Steinbach & Söhne KG","Siegen"],["Albrecht Präzision KG","Freiburg"],["Teutoburger Radwerk KG","Detmold"],["Sauerland Components KG","Arnsberg"]];
+const GEWICHTE = [[30,25,20,15,10],[35,25,15,15,10],[25,30,20,15,10],[30,20,25,15,10],[40,20,20,10,10],[30,30,15,15,10]];
+const KRITERIEN = ["Preis","Qualität der Ware","Lieferzeit","Termintreue","Reklamationsverhalten"];
+
+function kalk(m, lp, rabatt, skonto, bkFn){
+  const lep = c2(m*lp), rab = c2(lep*rabatt/100), zep = c2(lep-rab), sko = c2(zep*skonto/100), bep = c2(zep-sko);
+  const bk = c2(bkFn(zep)), bp = c2(bep+bk), st = c2(bp/m);
+  return {lep, rab, zep, sko, bep, bk, bp, st};
+}
+
+function versuch(rng){
+  const R = (a,b)=> a + Math.floor(rng()*(b-a+1));
+  const pick = arr => arr[Math.floor(rng()*arr.length)];
+  const prod = pick(PRODUKTE);
+  const m = 100*R(5,15);
+  const p0 = R(prod.min*2, prod.max*2)/2;
+  const A = {typ:"A", nameOrt: pick(NAMEN_A)}, B = {typ:"B", nameOrt: pick(NAMEN_B)}, C = {typ:"C", nameOrt: pick(NAMEN_C)};
+  // A: Rabattstaffel + Frachtpauschale
+  A.lp = Math.max(1, p0 + R(-2,2)*0.5);
+  A.r1 = R(4,8); A.r2 = A.r1 + R(2,5);
+  A.stil = rng()<0.5 ? "bis" : "ab";
+  if (A.stil === "bis"){ A.T = m + 100*R(1,5); A.rabatt = A.r1; A.falsch = A.r2; }
+  else { A.T = Math.max(300, m - 100*R(0,3)); A.rabatt = A.r2; A.falsch = A.r1; }
+  A.skonto = pick([2,3]); A.F = 50*R(3,12); A.tage = R(4,6);
+  A.quali = rng()<0.5 ? "gut" : "befriedigend";
+  // B: Fracht in % vom Zieleinkaufspreis
+  B.lp = Math.max(1, p0 + R(-3,1)*0.5); B.rabatt = R(3,8); B.skonto = pick([2,3]); B.f = R(2,4); B.tage = R(7,10);
+  // C: Premiumanbieter, hoher Listenpreis, hoher Rabatt, Verpackung + Rollgeld
+  C.lp = Math.round(p0 * (1.18 + rng()*0.17)); C.rabatt = pick([15,20,25]); C.skonto = pick([2,3]);
+  C.v = R(3,6); C.roll = 50*R(2,6); C.tage = R(2,3);
+
+  A.k = kalk(m, A.lp, A.rabatt, A.skonto, ()=>A.F);
+  A.kFalsch = kalk(m, A.lp, A.falsch, A.skonto, ()=>A.F);
+  B.k = kalk(m, B.lp, B.rabatt, B.skonto, z=> z*B.f/100);
+  C.k = kalk(m, C.lp, C.rabatt, C.skonto, ()=> C.v*m/100 + C.roll);
+
+  // Plausibilität
+  const st = [A.k.st, B.k.st, C.k.st];
+  if (!(C.k.st > A.k.st && C.k.st > B.k.st)) return null;
+  if (Math.abs(A.k.st-B.k.st) < 0.15 || Math.abs(C.k.st-Math.max(A.k.st,B.k.st)) < 0.15) return null;
+  const minSt = Math.min(A.k.st, B.k.st), rel = (C.k.st-minSt)/minSt;
+  if (rel < 0.02 || rel > 0.08) return null;
+  if (Math.abs(A.kFalsch.st - A.k.st) < 0.10) return null;
+
+  // Nutzwertanalyse
+  const gw = pick(GEWICHTE);
+  const billig = A.k.st < B.k.st ? A : B, mittel = billig===A ? B : A;
+  billig.pPreis = 8; mittel.pPreis = 7; C.pPreis = 6;
+  A.punkte = [A.pPreis, A.quali==="gut"?7:4, 6, 3, 7];
+  B.punkte = [B.pPreis, 5, 3, 7, 5];
+  C.punkte = [C.pPreis, 9, 8, 5, 5];
+  for (const L of [A,B,C]) L.nw = L.punkte.reduce((s,p,i)=> s + p*gw[i], 0);
+  if (C.nw < Math.max(A.nw, B.nw) + 20) return null;
+
+  const order = mische([A,B,C], rng);
+  order.forEach((L,i)=>{ L.nr = i+1; L.name = L.nameOrt[0]; L.ort = L.nameOrt[1]; });
+  const rang = [A,B,C].slice().sort((x,y)=> x.k.st - y.k.st);
+  return {prod: prod.name, m, A, B, C, order, gw, rang, billig, diff: c2(C.k.bp - billig.k.bp)};
+}
+
+function erzeugeFall(seed){
+  const rng = mulberry32(seed);
+  for (let i=0; i<5000; i++){ const f = versuch(rng); if (f){ f.seed = seed; return f; } }
+  throw new Error("Kein gültiger Fall");
+}
+
+function parseZahl(s){
+  if (s == null) return NaN;
+  s = String(s).replace(/€|EUR|Euro|\s/gi, "").replace(/Punkte?/i,"");
+  if (!s) return NaN;
+  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g,"").replace(",",".");
+  else if (s.includes(",")) s = s.replace(",",".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,"");
+  return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
+}
+
+if (typeof module !== "undefined") module.exports = {erzeugeFall, parseZahl, kalk, c2, KRITERIEN};
+
+// ===== Oberfläche und Spielablauf =====
+const fmtE = x => x.toLocaleString("de-DE",{minimumFractionDigits:2, maximumFractionDigits:2}) + " €";
+const fmtN = x => x.toLocaleString("de-DE");
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nahe = (a,b,t=0.011) => Math.abs(a-b) <= t;
+
+let F, S, rng2;
+
+function neuerFall(seed){
+  F = erzeugeFall(seed);
+  rng2 = mulberry32(seed*7+3);
+  S = {station:0, teil:0, versuche:0, geloest:false, punkte:0, protokoll:[], ergebnisse:[], tt:false, nwFertig:false, auswahl:null, multi:new Set(), reihe:[], gestartet:false};
+  baueStationen();
+  $("#fallnr").textContent = seed;
+  renderMappe(); renderErgebnisse(); renderStart(); renderKopf();
+}
+
+// ---------- Texte der Angebote ----------
+function angebotText(L){
+  const {m, prod} = F;
+  if (L.typ==="A"){
+    const rab = L.stil==="bis"
+      ? `Bei einer Bestellung bis ${fmtN(L.T)} Stück gewährt der Hersteller ${L.r1} % Mengenrabatt, ab ${fmtN(L.T+1)} Stück ${L.r2} %.`
+      : `Ab einer Bestellmenge von ${fmtN(L.T)} Stück gewährt der Hersteller ${L.r2} % Mengenrabatt, bei kleineren Mengen ${L.r1} %.`;
+    const q = L.quali==="gut" ? "Kundenrezensionen im Internet bewerten die Qualität mit durchschnittlich „gut“."
+      : "Kundenrezensionen im Internet bewerten die Qualität mit durchschnittlich „befriedigend“. Mehrere Kunden bemängeln kleinere Verarbeitungsfehler.";
+    return `<p>Die <b>${esc(L.name)}</b>, ${L.ort}, bietet ${prod} zum Listenpreis von <b>${fmtE(L.lp)}</b> je Stück an. ${rab}</p>
+      <p>Bei Zahlung innerhalb von 10 Tagen gewährt der Lieferant ${L.skonto} % Skonto. Geliefert wird innerhalb von ${L.tage} Werktagen ab Werk. Für den Transport berechnet eine Spedition pauschal ${fmtE(L.F)}.</p>
+      <h4>Weitere Informationen</h4>
+      <p>${q} Bisher haben wir bei der ${esc(L.name)} andere Bauteile bezogen. Einmal wurde ein Liefertermin trotz Mahnung nicht eingehalten. Als Ausgleich hat der Lieferant schnell und unkompliziert einen Sonderrabatt gewährt.</p>`;
+  }
+  if (L.typ==="B"){
+    return `<p>Der Hersteller <b>${esc(L.name)}</b> aus ${L.ort} bietet ${prod} zum Preis von <b>${fmtE(L.lp)}</b> je Stück an. Bei der angefragten Menge gewährt er ${L.rabatt} % Mengenrabatt und ${L.skonto} % Skonto bei Zahlung innerhalb von 8 Tagen.</p>
+      <p>Die Ware liegt in einem Auslieferungslager in Deutschland. Für die Lieferung zu unserem Werk innerhalb von ${L.tage} Werktagen berechnet er eine Frachtpauschale von ${L.f} % auf den Zieleinkaufspreis.</p>
+      <h4>Weitere Informationen</h4>
+      <p>Bisherige Lieferungen kamen immer pünktlich. Zur Qualität der Ware und zum Reklamationsverhalten liegen keine Erfahrungen vor.</p>`;
+  }
+  return `<p>Die <b>${esc(L.name)}</b>, ${L.ort}, liefert ${prod} zum Listenpreis von <b>${fmtE(L.lp)}</b> je Stück innerhalb von ${L.tage} Werktagen. Fahrradhersteller erhalten ${L.rabatt} % Herstellerrabatt und ${L.skonto} % Skonto bei Zahlung innerhalb von 10 Tagen.</p>
+    <p>Verpackungskosten: ${fmtE(L.v)} je 100 Stück. Bei Lieferung frei Empfängerbahnhof entsteht Rollgeld in Höhe von ${fmtE(L.roll)}.</p>
+    <h4>Weitere Informationen</h4>
+    <p>Die ${esc(L.name)} wurde in der Fachzeitschrift „Bike &amp; More“ Testsieger und ist nach DIN EN ISO 9001 zertifiziert. Bisher gab es keine Geschäftsbeziehungen.</p>`;
+}
+
+// ---------- Kalkulationsschema ----------
+function schema(L, sichtbar=8){
+  const k = L.k;
+  const bkText = L.typ==="A" ? "Frachtpauschale" : L.typ==="B" ? `${L.f} % vom Zieleinkaufspreis` : `Verpackung + Rollgeld`;
+  const z = [
+    ["Listeneinkaufspreis", `${fmtN(F.m)} × ${fmtE(L.lp)}`, k.lep],
+    ["− Rabatt", `${L.rabatt} %`, k.rab],
+    ["= Zieleinkaufspreis", "", k.zep],
+    ["− Skonto", `${L.skonto} %`, k.sko],
+    ["= Bareinkaufspreis", "", k.bep],
+    ["+ Bezugskosten", bkText, k.bk],
+    ["= Bezugspreis", "", k.bp],
+    ["Bezugspreis je Stück", `÷ ${fmtN(F.m)} Stück`, k.st]
+  ];
+  return `<table class="schema"><tbody>${z.map((r,i)=>`<tr class="${r[0].startsWith("=")||i===7?"summe":""}"><th scope="row">${r[0]}</th><td class="satz">${r[1]}</td><td class="betrag">${i<sichtbar?fmtE(r[2]):"?"}</td></tr>`).join("")}</tbody></table>`;
+}
+
+// ---------- Kalkulationsschema zum Ausfüllen ----------
+function schemaZeilen(L){
+  const k = L.k, m = F.m, istA = L.typ==="A";
+  return [
+   {id:"lep", label:"Listeneinkaufspreis", soll:k.lep,
+     h1:"Listeneinkaufspreis = Bestellmenge × Listenpreis je Stück. Die Bestellmenge findest du in der Situation.",
+     h2:`Rechne: Bestellmenge (siehe Situation) × ${fmtE(L.lp)}.`,
+     diag:v=> nahe(v,L.lp) ? "Du hast nur den Preis für ein Stück eingetragen. Multipliziere mit der Bestellmenge." : ""},
+   {id:"rsatz", label:"Rabattsatz", soll:L.rabatt, pct:true,
+     h1:"Den Rabattsatz findest du im Angebot.",
+     h2: istA ? "Prüfe die Rabattstaffel: Welche Stufe gilt für unsere Bestellmenge?" : "Lies im Angebot den Satz zum Mengenrabatt.",
+     diag:v=> istA && nahe(v,L.falsch) ? "Für unsere Bestellmenge gilt die andere Rabattstufe (siehe Station 1)." : ""},
+   {id:"rab", label:"Rabatt", soll:k.rab, h1:"Rabatt = Listeneinkaufspreis × Rabattsatz ÷ 100.", h2:`Rechne: ${fmtE(k.lep)} × ${L.rabatt} % = ?`, diag:()=>""},
+   {id:"zep", label:"Zieleinkaufspreis", soll:k.zep, h1:"Zieleinkaufspreis = Listeneinkaufspreis − Rabatt.", h2:`Rechne: ${fmtE(k.lep)} − ${fmtE(k.rab)} = ?`,
+     diag:v=> nahe(v,c2(k.lep+k.rab)) ? "Der Rabatt wird abgezogen, nicht addiert." : ""},
+   {id:"ssatz", label:"Skontosatz", soll:L.skonto, pct:true, h1:"Den Skontosatz findest du im Angebot.", h2:"Lies im Angebot den Satz zur Zahlung innerhalb der Skontofrist.", diag:()=>""},
+   {id:"sko", label:"Skonto", soll:k.sko, h1:"Skonto = Zieleinkaufspreis × Skontosatz ÷ 100.", h2:`Rechne: ${fmtE(k.zep)} × ${L.skonto} % = ?`,
+     diag:v=> nahe(v,c2(k.lep*L.skonto/100)) ? "Der Skonto wird vom Zieleinkaufspreis berechnet, nicht vom Listeneinkaufspreis." : ""},
+   {id:"bep", label:"Bareinkaufspreis", soll:k.bep, h1:"Bareinkaufspreis = Zieleinkaufspreis − Skonto.", h2:`Rechne: ${fmtE(k.zep)} − ${fmtE(k.sko)} = ?`,
+     diag:v=> nahe(v,c2(k.zep+k.sko)) ? "Der Skonto wird abgezogen, nicht addiert." : ""},
+   {id:"bk", label:"Bezugskosten", soll:k.bk,
+     h1: istA ? "Die Bezugskosten stehen im Angebot. Gilt der Betrag je Stück oder für die gesamte Lieferung?" : "Lies im Angebot nach, wie die Frachtpauschale berechnet wird.",
+     h2: istA ? `Die Spedition berechnet pauschal ${fmtE(L.F)} für die gesamte Lieferung.` : `Rechne: ${fmtE(k.zep)} × ${L.f} % = ?`,
+     diag:v=> istA ? (nahe(v,c2(L.F*m)) ? "Die Pauschale gilt für die gesamte Lieferung, nicht je Stück." : "")
+       : nahe(v,c2(k.lep*L.f/100)) ? "Die Fracht wird vom Zieleinkaufspreis berechnet, nicht vom Listeneinkaufspreis."
+       : nahe(v,c2(k.bep*L.f/100)) ? "Die Fracht wird vom Zieleinkaufspreis berechnet, nicht vom Bareinkaufspreis." : ""},
+   {id:"bp", label:"Bezugspreis", soll:k.bp, h1:"Bezugspreis = Bareinkaufspreis + Bezugskosten.", h2:`Rechne: ${fmtE(k.bep)} + ${fmtE(k.bk)} = ?`, diag:()=>""},
+   {id:"st", label:"Bezugspreis je Stück", soll:k.st, h1:"Teile den Bezugspreis durch die Bestellmenge.", h2:`Rechne: ${fmtE(k.bp)} ÷ Bestellmenge (siehe Situation) = ?`,
+     diag:v=> nahe(v,k.bp,0.5) ? "Hier ist der Preis je Stück gefragt, nicht der Gesamtbetrag." : ""}
+  ];
+}
+function schemaEingabe(t){
+  const f = (id, pct) => `<input id="f-${id}" class="${pct?"pct":""}" inputmode="decimal" autocomplete="off" aria-label="${t.zeilen.find(z=>z.id===id).label}"><span class="einh">${pct?"%":"€"}</span>`;
+  const z = (label, satz, betrag, summe) => `<tr class="${summe?"summe":""}"><th scope="row">${label}</th><td class="satz">${satz}</td><td class="betrag">${betrag}</td></tr>`;
+  return `<div class="tabelle-wrap"><table class="schema eingabe"><thead><tr><th>Kalkulation</th><th>Satz</th><th>Betrag</th></tr></thead><tbody>
+    ${z("Listeneinkaufspreis","",f("lep"))}
+    ${z("− Rabatt",f("rsatz",true),f("rab"))}
+    ${z("= Zieleinkaufspreis","",f("zep"),true)}
+    ${z("− Skonto",f("ssatz",true),f("sko"))}
+    ${z("= Bareinkaufspreis","",f("bep"),true)}
+    ${z("+ Bezugskosten","",f("bk"))}
+    ${z("= Bezugspreis","",f("bp"),true)}
+    ${z("Bezugspreis je Stück","",f("st"),true)}
+  </tbody></table></div>`;
+}
+const ersterFehler = (t,a) => t.zeilen.findIndex(z=> !nahe(a[z.id], z.soll, 0.011));
+function schemaHinweis(t,a,stufe){
+  const i = ersterFehler(t,a), z = t.zeilen[i], d = z.diag(a[z.id]);
+  return `<p>In der Zeile <b>„${z.label}“</b> stimmt etwas nicht.${i>0?" Die grün markierten Felder davor sind richtig und bleiben stehen.":""}</p>${d?`<p class="diag">${d}</p>`:""}<p>${stufe===1?z.h1:z.h1+" "+z.h2}</p>`;
+}
+function markiereSchema(t,a,fertig){
+  const i = fertig ? t.zeilen.length : ersterFehler(t,a);
+  t.zeilen.forEach((z,j)=>{ const el=$("#f-"+z.id); el.classList.remove("ok","fehler");
+    if (j<i){ el.classList.add("ok"); el.disabled = true; }
+    else if (j===i){ el.classList.add("fehler"); el.disabled = false; }
+  });
+  if (!fertig){ const el=$("#f-"+t.zeilen[i].id); el.focus(); el.select(); }
+}
+
+// ---------- Stationen ----------
+let STATIONEN = [];
+function baueStationen(){
+  const {A,B,C,m,gw,billig,rang} = F;
+  const mittel = rang[1];
+  const ergeb = (label, wert) => () => S.ergebnisse.push([label, wert]);
+
+  STATIONEN = [
+  { titel:"Rabatt prüfen", afb:"AFB I", tab:A.nr,
+    nachricht:`Guten Morgen! Bevor du rechnest: Bei der ${esc(A.name)} gibt es eine Rabattstaffel. Wir bestellen <b>${fmtN(m)} Stück</b>.`,
+    teile:[{ typ:"mc", frage:`Welcher Rabattsatz gilt bei der ${esc(A.name)} für unsere Bestellung?`,
+      optionen:[`${A.r1} %`,`${A.r2} %`,`${A.r1+A.r2} %`,"kein Rabatt"], richtig: A.rabatt===A.r1?0:1,
+      diag: a => a===2 ? "Rabattstufen werden nicht addiert. Es gilt immer nur eine Stufe." : a===3 ? "Der Hersteller gewährt in jedem Fall einen Rabatt. Es kommt nur auf die Stufe an." : "",
+      hinweise:[ "Lies die Rabattbedingung im Angebot genau. Welche Bestellmenge gilt für welche Stufe?",
+        `Wir bestellen ${fmtN(m)} Stück, die Grenze liegt bei ${fmtN(A.T)} Stück. Vergleiche: Liegt unsere Menge innerhalb der Stufe „${A.stil==="bis"?"bis "+fmtN(A.T):"ab "+fmtN(A.T)}“?` ],
+      erklaerung:`${fmtN(m)} Stück ${A.stil==="bis"?"liegen unter der Grenze von "+fmtN(A.T+1):m===A.T?"erreichen genau die Grenze von "+fmtN(A.T):"liegen über der Grenze von "+fmtN(A.T)} Stück. Deshalb gilt ${A.rabatt} % Rabatt.`,
+      danach: ergeb(`Rabattsatz ${A.name}`, `${A.rabatt} %`) }]},
+
+  { titel:"Bezugskalkulation 1", afb:"AFB II", tab:A.nr,
+    nachricht:`Danke! Jetzt brauche ich die komplette Bezugskalkulation für die ${esc(A.name)}.`,
+    teile:[{ typ:"schema", L:A, frage:`Fülle das Kalkulationsschema für die ${esc(A.name)} vollständig aus. Geprüft wird erst, wenn du auf „Antwort prüfen“ klickst.`,
+      erklaerung:`Bezugspreis gesamt ${fmtE(A.k.bp)}, je Stück ${fmtE(A.k.st)}.`,
+      danach: ergeb(`Bezugspreis je Stück ${A.name}`, fmtE(A.k.st)) }]},
+
+  { titel:"Bezugskalkulation 2", afb:"AFB I/II", tab:B.nr,
+    nachricht:`Weiter mit der ${esc(B.name)}. Achtung: Hier wird die Fracht prozentual berechnet.`,
+    teile:[
+     { typ:"mc", frage:`Auf welchen Betrag bezieht sich die Frachtpauschale der ${esc(B.name)}?`,
+      optionen:["Listeneinkaufspreis","Zieleinkaufspreis","Bareinkaufspreis","Bezugspreis"], richtig:1,
+      diag: a => a===3 ? "Der Bezugspreis enthält die Fracht schon. Eine Fracht kann sich nicht auf sich selbst beziehen." : "",
+      hinweise:[ "Lies im Angebot den Satz zur Frachtpauschale ganz genau.",
+        "Im Angebot steht der Fachbegriff wörtlich. Er bezeichnet den Betrag nach Abzug des Rabatts." ],
+      erklaerung:`Die Fracht beträgt ${B.f} % vom Zieleinkaufspreis, also vom Betrag nach Rabatt und vor Skonto.` },
+     { typ:"schema", L:B, frage:`Fülle das Kalkulationsschema für die ${esc(B.name)} vollständig aus.`,
+      erklaerung:`Fracht ${fmtE(B.k.bk)}, Bezugspreis gesamt ${fmtE(B.k.bp)}, je Stück ${fmtE(B.k.st)}.`,
+      danach: ergeb(`Bezugspreis je Stück ${B.name}`, fmtE(B.k.st)) }]},
+
+  { titel:"Bezugskosten", afb:"AFB II", tab:C.nr,
+    nachricht:`Bei der ${esc(C.name)} sind die Bezugskosten etwas kniffliger. Berechne nur die Bezugskosten, den Rest übernehme ich.`,
+    teile:[{ typ:"num", einheit:"€", frage:`Wie hoch sind die Bezugskosten <b>insgesamt</b> bei der ${esc(C.name)}?`, wert:C.k.bk, tol:0.011,
+      fehler:[
+        [C.roll, "Das ist nur das Rollgeld. Es fehlen noch die Verpackungskosten."],
+        [c2(C.v*m/100), "Das sind nur die Verpackungskosten. Es fehlt noch das Rollgeld."],
+        [c2(C.v*m + C.roll), `Die Verpackungskosten von ${fmtE(C.v)} gelten je 100 Stück, nicht je Stück.`],
+        [c2(C.v*m), `Die Verpackungskosten von ${fmtE(C.v)} gelten je 100 Stück, nicht je Stück. Außerdem fehlt das Rollgeld.`]
+      ],
+      hinweise:[ "Die Bezugskosten bestehen hier aus zwei Teilen. Lies das Angebot genau.",
+        `Verpackung: ${fmtE(C.v)} je 100 Stück. Wie oft passen 100 Stück in ${fmtN(m)} Stück? Zu den Verpackungskosten kommt noch das Rollgeld.` ],
+      loesung: ()=> `<p>Verpackung: ${fmtN(m)} ÷ 100 × ${fmtE(C.v)} = ${fmtE(c2(C.v*m/100))}<br>+ Rollgeld ${fmtE(C.roll)}<br>= <b>${fmtE(C.k.bk)}</b></p>`,
+      erklaerung:`Verpackung ${fmtE(c2(C.v*m/100))} + Rollgeld ${fmtE(C.roll)} = ${fmtE(C.k.bk)}. Frau Nemitz-Müller hat damit weitergerechnet: Bezugspreis je Stück ${fmtE(C.k.st)}.`,
+      zusatz: ()=> schema(C),
+      danach: ()=>{ S.ergebnisse.push([`Bezugskosten ${C.name}`, fmtE(C.k.bk)]); S.ergebnisse.push([`Bezugspreis je Stück ${C.name}`, fmtE(C.k.st)]); } }]},
+
+  { titel:"Quantitativer Vergleich", afb:"AFB II", tab:"erg",
+    nachricht:"Jetzt haben wir alle Bezugspreise. Zeit für den quantitativen Vergleich.",
+    teile:[
+     { typ:"order", frage:"Bring die Anbieter in eine Rangfolge: Klicke sie nacheinander an, vom <b>günstigsten</b> zum teuersten Bezugspreis je Stück.",
+      richtig: rang.map(L=>L.typ),
+      diag: a => { const lp=[A,B,C].slice().sort((x,y)=>x.lp-y.lp).map(L=>L.typ).join(""); const s=a.join("");
+        if (s===rang.slice().reverse().map(L=>L.typ).join("")) return "Genau umgekehrt: Platz 1 ist der günstigste Anbieter.";
+        if (s===lp) return "Du hast nach dem Listenpreis sortiert. Entscheidend ist der Bezugspreis je Stück."; return ""; },
+      hinweise:[ "Vergleiche den Bezugspreis je Stück, nicht den Listenpreis. Deine Werte findest du im Register „Ergebnisse“.",
+        ()=> "Die drei Werte: " + [A,B,C].map(L=>`${esc(L.name)} ${fmtE(L.k.st)}`).join(" · ") + ". Platz 1 hat den niedrigsten Wert." ],
+      erklaerung: rang.map((L,i)=>`${i+1}. ${esc(L.name)} (${fmtE(L.k.st)})`).join(" · "),
+      danach: ergeb("Günstigster Anbieter", billig.name) },
+     { typ:"num", einheit:"€", frage:`Wie viel Euro ist die <b>gesamte Bestellung</b> bei der ${esc(C.name)} teurer als beim günstigsten Anbieter?`,
+      wert:F.diff, alt:c2((C.k.st-billig.k.st)*m), tol:0.05,
+      fehler:[
+        [c2(C.k.st-billig.k.st), "Das ist der Unterschied je Stück. Gefragt ist der Unterschied für die gesamte Bestellung."],
+        [c2(C.k.bp-mittel.k.bp), `Das ist der Unterschied zur ${esc(mittel.name)}. Vergleiche mit dem günstigsten Anbieter.`],
+        [c2(C.k.lep-billig.k.lep), "Du hast die Listeneinkaufspreise verglichen. Vergleiche die Bezugspreise."]
+      ],
+      hinweise:[ "Vergleiche die Bezugspreise für die gesamte Bestellmenge, nicht je Stück.",
+        ()=> `Bezugspreis gesamt ${esc(C.name)}: ${fmtE(C.k.bp)}. Ziehe davon den Bezugspreis gesamt des günstigsten Anbieters ab.` ],
+      loesung: ()=> `<p>${fmtE(C.k.bp)} − ${fmtE(billig.k.bp)} = <b>${fmtE(F.diff)}</b></p>`,
+      erklaerung:`${fmtE(C.k.bp)} − ${fmtE(billig.k.bp)} = ${fmtE(F.diff)}. Das sind nur ${(F.diff/billig.k.bp*100).toLocaleString("de-DE",{maximumFractionDigits:1})} % mehr.`,
+      danach: ergeb(`Mehrkosten ${C.name}`, fmtE(F.diff)) }]},
+
+  { titel:"Nutzwertanalyse", afb:"AFB II/III", tab:"nwa",
+    nachricht:"Der Preis ist nicht alles. Ich habe die Nutzwertanalyse vorbereitet (Register „Nutzwertanalyse“). Es fehlt noch die Termintreue.",
+    teile:[
+     { typ:"mc", frage:"Welche Punktvergabe für die <b>Termintreue</b> passt zu den Informationen in den Angeboten? (Skala 1–9, Normalpunktzahl 5)",
+      optionen: [[3,7,5],[5,5,5],[3,7,9],[7,3,5]].map(p=>`${esc(A.name)}: ${p[0]} · ${esc(B.name)}: ${p[1]} · ${esc(C.name)}: ${p[2]}`), richtig:0, mischen:true,
+      diag: a => a===1 ? "Es gibt durchaus Unterschiede bei den bisherigen Erfahrungen." : a===2 ? `Mit der ${esc(C.name)} gibt es noch keine Erfahrungen. Dann gilt die Normalpunktzahl.` : a===3 ? "Du hast die Bewertungen vertauscht." : "",
+      hinweise:[ "Normalpunktzahl 5 gilt, wenn keine Informationen vorliegen. Positive Erfahrungen geben mehr Punkte, negative weniger.",
+        "Lies unter „Weitere Informationen“ nach: Wer hat Termine immer eingehalten, wer nicht, und mit wem gibt es noch keine Erfahrungen?" ],
+      erklaerung:`${esc(B.name)} war immer pünktlich (7), ${esc(A.name)} hat einmal nicht termingerecht geliefert (3), mit ${esc(C.name)} gibt es keine Erfahrungen (5).`,
+      danach: ()=>{ S.tt = true; } },
+     { typ:"num", einheit:"Punkte", frage:`Berechne den <b>Gesamtnutzwert</b> der ${esc(C.name)}.`, wert:C.nw, tol:0.01,
+      fehler:[
+        [C.punkte.reduce((s,p)=>s+p,0), "Du hast nur die Punkte addiert. Jede Punktzahl muss mit dem Gewichtungsfaktor multipliziert werden."],
+        [C.nw - C.punkte[3]*gw[3], "Die Termintreue fehlt in deiner Rechnung."],
+        [C.nw - C.punkte[4]*gw[4], "Das Reklamationsverhalten fehlt in deiner Rechnung."]
+      ],
+      hinweise:[ "Multipliziere für jedes Kriterium die Punkte mit dem Gewichtungsfaktor und addiere die Ergebnisse.",
+        ()=> `So beginnt die Rechnung: ${C.punkte[0]} × ${gw[0]} = ${C.punkte[0]*gw[0]}, dann ${C.punkte[1]} × ${gw[1]} = ${C.punkte[1]*gw[1]} … Rechne für die übrigen drei Kriterien weiter und addiere alles.` ],
+      loesung: ()=> `<p>${C.punkte.map((p,i)=>`${p} × ${gw[i]}`).join(" + ")} = <b>${C.nw} Punkte</b></p>`,
+      erklaerung:`${C.punkte.map((p,i)=>`${p} × ${gw[i]}`).join(" + ")} = ${C.nw} Punkte. Zum Vergleich: ${esc(A.name)} ${A.nw}, ${esc(B.name)} ${B.nw}.`,
+      danach: ()=>{ S.nwFertig = true; S.ergebnisse.push(["Nutzwerte", `${A.name} ${A.nw} · ${B.name} ${B.nw} · ${C.name} ${C.nw}`]); } }]},
+
+  { titel:"Entscheidung", afb:"AFB III", tab:"nwa",
+    nachricht:"Jetzt brauche ich deine Empfehlung für die Hausmitteilung an die Geschäftsleitung.",
+    teile:[
+     { typ:"mc", frage:"Bei welchem Lieferanten sollen wir bestellen?", optionen:[A,B,C].sort((x,y)=>x.nr-y.nr).map(L=>L.name),
+      richtig:[A,B,C].sort((x,y)=>x.nr-y.nr).indexOf(C),
+      diag: a => { const L=[A,B,C].sort((x,y)=>x.nr-y.nr)[a]; return L===billig ? "Das ist der günstigste Anbieter. Der Preis ist aber nur eines von fünf Kriterien." : "Dieser Anbieter ist weder am günstigsten noch schneidet er in der Nutzwertanalyse am besten ab."; },
+      hinweise:[ "Berücksichtige den quantitativen und den qualitativen Vergleich.",
+        "Vergleiche die Gesamtnutzwerte. Wie groß ist der Preisnachteil des Siegers im Verhältnis zu seinen Vorteilen?" ],
+      erklaerung:`Die ${esc(C.name)} erreicht den höchsten Nutzwert (${C.nw} Punkte). Der Preisnachteil von ${fmtE(F.diff)} ist im Verhältnis gering.`,
+      danach: ergeb("Entscheidung", C.name) },
+     { typ:"multi", frage:`Welche Argumente gehören in deine Begründung für die ${esc(C.name)}? Wähle <b>alle zutreffenden</b> aus.`,
+      aussagen: (()=>{ const a=[
+        [`Die ${C.name} erreicht in der Nutzwertanalyse den höchsten Gesamtnutzwert.`, true],
+        [`Die ${C.name} bietet die beste Qualität (Testsieger, ISO-zertifiziert).`, true],
+        [`Die ${C.name} liefert am schnellsten (${C.tage} Werktage).`, true],
+        [`Die ${C.name} hat den niedrigsten Bezugspreis je Stück.`, false],
+        [`Die ${C.name} hat Liefertermine bisher immer eingehalten.`, false],
+        [`Wegen des hohen Rabatts von ${C.rabatt} % ist die ${C.name} am günstigsten.`, false]];
+        return mische(a, rng2); })(),
+      hinweise:[ "Prüfe jede Aussage einzeln an den Angeboten und an deinen Ergebnissen. Nicht jede Aussage trifft zu.",
+        ans => { const w = STATIONEN[6].teile[1].aussagen; let r=0,f=0; ans.forEach(i=> w[i][1]?r++:f++); return `Es sind genau drei Aussagen richtig. In deiner Auswahl sind ${r} richtig und ${f} falsch.`; } ],
+      erklaerung:"Diese drei Argumente stützen die Entscheidung. Die übrigen Aussagen widersprechen den Angeboten oder deinen Berechnungen." }]}
+  ];
+  STATIONEN.forEach(st=> st.teile.forEach(t=>{
+    if (t.typ==="schema"){ t.zeilen = schemaZeilen(t.L); t.hinweise = [a=>schemaHinweis(t,a,1), a=>schemaHinweis(t,a,2)]; t.loesung = ()=> schema(t.L); }
+    if (t.mischen){ const idx=mische(t.optionen.map((_,i)=>i), rng2); t.optionen = idx.map(i=>t.optionen[i]); const dOld=t.diag; t.richtig = idx.indexOf(0); t.diag = a => dOld(idx[a]); }
+  }));
+}
+
+const protoTitel = () => { const st=STATIONEN[S.station]; return st.titel + (st.teile.length>1 ? " (Teil "+(S.teil+1)+")" : ""); };
+const anzahlTeile = () => STATIONEN.reduce((s,st)=>s+st.teile.length,0);
+const aktTeil = () => STATIONEN[S.station].teile[S.teil];
+
+// ---------- Rendering ----------
+function renderKopf(){
+  $("#punkte").textContent = `${S.punkte} / ${anzahlTeile()*3}`;
+  $("#fortschritt").innerHTML = STATIONEN.map((st,i)=>{ const ok = S.gestartet && i<=S.station;
+    return `<li class="${i<S.station?"fertig":i===S.station&&S.gestartet?"aktiv":""}"><button type="button" data-s="${i}" ${ok?"":"disabled"} title="Station ${i+1}: ${st.titel}${ok?" – Unterlage öffnen":""}">${i+1}</button></li>`; }).join("");
+  document.querySelectorAll("#fortschritt button").forEach(b=> b.onclick = ()=> zurUnterlage(+b.dataset.s));
+}
+
+function renderStart(){
+  $("#aufgabe").innerHTML = `
+    <p class="kicker">Ihre Rolle</p>
+    <h2>Auszubildende/r im Einkauf</h2>
+    <div class="nachricht"><div class="avatar" aria-hidden="true">NM</div><div>
+      <p class="absender">Frau Nemitz-Müller, Einkauf</p>
+      <p>Unser bisheriger Lieferant für <b>${F.prod}</b> hat die Preise deutlich erhöht. Ich habe drei Angebote über <b>${fmtN(F.m)} Stück</b> eingeholt. Bitte werte sie mit mir aus. Die Angebote findest du rechts in der Mappe.</p>
+      <p>Wichtig: Wir nutzen grundsätzlich jeden angebotenen Skonto.</p></div></div>
+    <ul class="regeln">
+      <li>7 Stationen. Weiter geht es erst, wenn eine Aufgabe gelöst ist.</li>
+      <li>Bei einer falschen Antwort bekommst du einen Hinweis, beim zweiten Fehler einen stärkeren. Nach dem dritten Fehlversuch wird die Lösung gezeigt.</li>
+      <li>Punkte je Aufgabe: 3 im ersten Versuch, 2 im zweiten, 1 im dritten.</li>
+      <li>Dein Stand wird nach jeder gelösten Aufgabe automatisch in diesem Browser gespeichert. Wenn du die Seite später auf demselben Gerät wieder öffnest, kannst du weitermachen.</li>
+      <li>Bei jedem Aufruf entsteht ein neuer Fall mit anderen Zahlen.</li>
+    </ul>
+    <button class="primaer" id="startBtn">Angebotsvergleich starten</button>`;
+  $("#startBtn").onclick = ()=>{ S.gestartet = true; renderAufgabe(); };
+}
+
+function renderAufgabe(){
+  const st = STATIONEN[S.station], t = aktTeil();
+  S.auswahl = null; S.multi = new Set(); S.reihe = [];
+  if (st.tab) zeigeTab(st.tab);
+  let eingabe = "";
+  if (t.typ==="mc") eingabe = `<div class="optionen" role="radiogroup">${t.optionen.map((o,i)=>`<button type="button" class="option" role="radio" aria-checked="false" data-i="${i}">${o}</button>`).join("")}</div>`;
+  if (t.typ==="num") eingabe = `<div class="zahl"><label for="zahlIn" class="sr">Antwort</label><input id="zahlIn" inputmode="decimal" autocomplete="off" placeholder="z. B. 1.234,56"><span>${t.einheit}</span></div>`;
+  if (t.typ==="order") eingabe = `<div class="reihe" id="reihe"></div><div class="optionen" id="reiheQuelle">${[F.A,F.B,F.C].sort((x,y)=>x.nr-y.nr).map(L=>`<button type="button" class="option" data-t="${L.typ}">${esc(L.name)}</button>`).join("")}</div><button type="button" class="leise" id="reiheReset">Reihenfolge zurücksetzen</button>`;
+  if (t.typ==="schema") eingabe = schemaEingabe(t);
+  if (t.typ==="multi") eingabe = `<div class="optionen">${t.aussagen.map((a,i)=>`<button type="button" class="option check" role="checkbox" aria-checked="false" data-i="${i}">${esc(a[0])}</button>`).join("")}</div>`;
+  $("#aufgabe").innerHTML = `
+    <div class="station-kopf"><p class="kicker">Station ${S.station+1} von ${STATIONEN.length}${st.teile.length>1?` · Teil ${S.teil+1} von ${st.teile.length}`:""}</p><span class="pill">${st.afb}</span></div>
+    <button type="button" class="unterlage" id="unterlage">Unterlage: ${tabName(String(st.tab))} öffnen</button>
+    <h2>${st.titel}</h2>
+    <div class="nachricht"><div class="avatar" aria-hidden="true">NM</div><div><p class="absender">Frau Nemitz-Müller</p><p>${st.nachricht}</p></div></div>
+    <p class="frage">${t.frage}</p>
+    ${eingabe}
+    <div class="aktionen"><button class="primaer" id="pruefen">Antwort prüfen</button><span class="versuche" id="versuche"></span></div>
+    <div id="feedback" aria-live="polite"></div>
+    <button class="primaer weiter" id="weiter" hidden>${S.teil<st.teile.length-1?"Weiter zu Teil "+(S.teil+2):S.station<STATIONEN.length-1?"Weiter zu Station "+(S.station+2):"Zur Auswertung"}</button>`;
+  S.versuche = 0; S.geloest = false; zeigeVersuche();
+  document.querySelectorAll(".option").forEach(b=> b.onclick = ()=> waehle(b));
+  if (t.typ==="order") { $("#reiheReset").onclick = ()=>{ S.reihe=[]; renderReihe(); }; renderReihe(); }
+  const zi = $("#zahlIn"); if (zi){ zi.addEventListener("keydown", e=>{ if(e.key==="Enter") pruefe(); }); zi.focus(); }
+  if (t.typ==="schema"){ const ins=[...document.querySelectorAll(".schema.eingabe input")];
+    ins.forEach((el,j)=> el.addEventListener("keydown", e=>{ if(e.key!=="Enter") return; e.preventDefault(); const n=ins.slice(j+1).find(x=>!x.disabled); n ? n.focus() : pruefe(); })); }
+  $("#pruefen").onclick = pruefe;
+  $("#weiter").onclick = weiter;
+  $("#unterlage").onclick = ()=> zurUnterlage(S.station);
+  renderKopf(); renderMappe();
+}
+
+function waehle(b){
+  if (S.geloest) return;
+  const t = aktTeil();
+  if (t.typ==="mc"){ document.querySelectorAll(".option").forEach(x=>{x.classList.remove("gewaehlt"); x.setAttribute("aria-checked","false");}); b.classList.add("gewaehlt"); b.setAttribute("aria-checked","true"); S.auswahl = +b.dataset.i; }
+  if (t.typ==="multi"){ const i=+b.dataset.i; if (S.multi.has(i)){S.multi.delete(i); b.classList.remove("gewaehlt"); b.setAttribute("aria-checked","false");} else {S.multi.add(i); b.classList.add("gewaehlt"); b.setAttribute("aria-checked","true");} }
+  if (t.typ==="order"){ if (!S.reihe.includes(b.dataset.t) && S.reihe.length<3){ S.reihe.push(b.dataset.t); renderReihe(); } }
+}
+function renderReihe(){
+  const L = typ => F[typ];
+  $("#reihe").innerHTML = [0,1,2].map(i=>`<div class="platz"><span>Platz ${i+1}</span><b>${S.reihe[i]?esc(L(S.reihe[i]).name):"–"}</b></div>`).join("");
+  document.querySelectorAll("#reiheQuelle .option").forEach(b=> b.disabled = S.reihe.includes(b.dataset.t) || S.geloest);
+}
+function zeigeVersuche(){
+  $("#versuche").innerHTML = S.geloest ? "" : `Versuch ${Math.min(S.versuche+1,3)} von 3 <span class="punkte-dots">${[0,1,2].map(i=>`<i class="${i<S.versuche?"weg":""}"></i>`).join("")}</span>`;
+}
+
+function antwort(){
+  const t = aktTeil();
+  if (t.typ==="mc") return S.auswahl;
+  if (t.typ==="num"){ const v=parseZahl($("#zahlIn").value); return isNaN(v)?null:v; }
+  if (t.typ==="order") return S.reihe.length===3 ? S.reihe.slice() : null;
+  if (t.typ==="multi") return S.multi.size ? [...S.multi] : null;
+  if (t.typ==="schema"){ const a={}; for (const z of t.zeilen){ const v=parseZahl($("#f-"+z.id).value); if (isNaN(v)) return null; a[z.id]=v; } return a; }
+}
+function istRichtig(t,a){
+  if (t.typ==="mc") return a===t.richtig;
+  if (t.typ==="num") return nahe(a,t.wert,t.tol??0.011) || (t.alt!=null && nahe(a,t.alt,t.tol??0.011));
+  if (t.typ==="order") return a.join("")===t.richtig.join("");
+  if (t.typ==="schema") return ersterFehler(t,a) === -1;
+  if (t.typ==="multi"){ const r=t.aussagen.map((x,i)=>x[1]?i:-1).filter(i=>i>=0); return a.length===r.length && r.every(i=>a.includes(i)); }
+}
+function diagnose(t,a){
+  if (t.typ==="num"){ for (const [w,msg,tol] of (t.fehler||[])) if (nahe(a,w,tol??0.011)) return msg; return ""; }
+  return t.diag ? t.diag(a) : "";
+}
+const auswerten = (h,a) => typeof h==="function" ? h(a) : h;
+
+function pruefe(){
+  if (S.geloest) return;
+  const t = aktTeil(), a = antwort(), fb = $("#feedback");
+  if (a==null){ fb.innerHTML = `<div class="box info">${t.typ==="num"?"Bitte gib eine Zahl ein, z. B. 1.234,56.":t.typ==="order"?"Bitte ordne alle drei Anbieter zu.":t.typ==="schema"?"Bitte fülle zuerst alle Felder des Schemas aus. Geprüft wird alles zusammen.":"Bitte wähle zuerst eine Antwort aus."}</div>`; return; }
+  if (istRichtig(t,a)){
+    const p = 3 - S.versuche; S.punkte += p; S.protokoll.push({titel:protoTitel(), versuch:S.versuche+1, p});
+    fb.innerHTML = `<div class="box ok"><p class="label">Richtig! +${p} ${p===1?"Punkt":"Punkte"}</p><p>${t.erklaerung}</p>${t.zusatz?`<details open><summary>Kalkulation von Frau Nemitz-Müller</summary>${t.zusatz()}</details>`:""}</div>`;
+    abschliessen(t);
+    return;
+  }
+  S.versuche++;
+  document.querySelectorAll(".option.gewaehlt").forEach(b=> { if (t.typ==="mc") b.classList.add("versucht"); });
+  const d = diagnose(t,a);
+  if (S.versuche < 3){
+    const h = t.hinweise[S.versuche-1];
+    fb.innerHTML = `<div class="box ${S.versuche===1?"hinweis":"hinweis stark"}"><p class="label">Noch nicht richtig · ${S.versuche===1?"Hinweis":"Stärkerer Hinweis"}</p>${d?`<p class="diag">${d}</p>`:""}<div>${auswerten(h,a)}</div></div>`;
+    if (t.typ==="order"){ S.reihe=[]; renderReihe(); }
+    if (t.typ==="schema") markiereSchema(t,a,false);
+    zeigeVersuche();
+    const zi=$("#zahlIn"); if (zi){ zi.select(); }
+  } else {
+    S.protokoll.push({titel:protoTitel(), versuch:0, p:0});
+    let loes = "";
+    if (t.typ==="mc") loes = `<p>Richtig ist: <b>${t.optionen[t.richtig]}</b></p>`;
+    if (t.typ==="order") loes = `<p>Richtige Reihenfolge: <b>${t.richtig.map((x,i)=>`${i+1}. ${esc(F[x].name)}`).join(" · ")}</b></p>`;
+    if (t.typ==="multi") loes = `<p>Richtig sind:</p><ul>${t.aussagen.filter(x=>x[1]).map(x=>`<li>${esc(x[0])}</li>`).join("")}</ul>`;
+    if (t.loesung) loes = t.loesung();
+    fb.innerHTML = `<div class="box loesung"><p class="label">Lösung nach drei Versuchen · 0 Punkte</p>${d?`<p class="diag">${d}</p>`:""}${loes}<p>${t.erklaerung}</p>${t.zusatz?`<details open><summary>Kalkulation von Frau Nemitz-Müller</summary>${t.zusatz()}</details>`:""}<p class="klein">Sieh dir den Lösungsweg genau an, bevor du weitergehst.</p></div>`;
+    abschliessen(t);
+  }
+}
+function abschliessen(t){
+  S.geloest = true;
+  if (t.typ==="mc") document.querySelectorAll(".option").forEach((b,i)=>{ if (i===t.richtig) b.classList.add("korrekt"); });
+  if (t.typ==="multi") document.querySelectorAll(".option").forEach((b,i)=>{ if (t.aussagen[i][1]) b.classList.add("korrekt"); });
+  if (t.typ==="schema") t.zeilen.forEach(z=>{ const el=$("#f-"+z.id), v=parseZahl(el.value);
+    if (!nahe(v,z.soll,0.011)){ el.value = z.pct ? String(z.soll) : z.soll.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}); el.classList.remove("fehler"); el.classList.add("korrigiert"); } else { el.classList.remove("fehler"); el.classList.add("ok"); } });
+  document.querySelectorAll(".option, #zahlIn, #reiheReset, .schema.eingabe input").forEach(e=> e.disabled = true);
+  $("#pruefen").hidden = true; zeigeVersuche();
+  if (t.danach) t.danach();
+  renderErgebnisse(); renderMappe(); renderKopf();
+  const w = $("#weiter"); w.hidden = false; w.focus();
+}
+function weiter(){
+  const st = STATIONEN[S.station];
+  if (S.teil < st.teile.length-1) S.teil++;
+  else if (S.station < STATIONEN.length-1){ S.station++; S.teil = 0; }
+  else return renderEnde();
+  renderAufgabe();
+  $("#aufgabe").scrollIntoView({block:"start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+}
+
+function renderEnde(){
+  S.station = STATIONEN.length; renderKopf();
+  const max = anzahlTeile()*3, q = S.punkte/max;
+  const stufe = q>=0.85 ? ["Einkaufsprofi","Du hast den Angebotsvergleich sicher im Griff."] : q>=0.6 ? ["Auf gutem Weg","Die Grundlagen sitzen. Übe die Stellen, an denen du Hinweise gebraucht hast."] : ["Weiter üben","Starte einen neuen Fall und gehe das Kalkulationsschema noch einmal in Ruhe durch."];
+  const {A,B,C} = F; const L3 = [A,B,C].sort((x,y)=>x.nr-y.nr);
+  $("#aufgabe").innerHTML = `
+    <p class="kicker">Auswertung · Fall ${F.seed}</p>
+    <h2>${stufe[0]}</h2>
+    <p class="gross">${S.punkte} <span>von ${max} Punkten</span></p>
+    <p>${stufe[1]}</p>
+    <div class="tabelle-wrap"><table class="ergebnis"><thead><tr><th>Anbieter</th><th>Bezugspreis je Stück</th><th>Rang Preis</th><th>Nutzwert</th></tr></thead><tbody>
+      ${L3.map(L=>`<tr class="${L===C?"sieger":""}"><td>${esc(L.name)}</td><td>${fmtE(L.k.st)}</td><td>${F.rang.indexOf(L)+1}</td><td>${L.nw}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p><b>Entscheidung:</b> Bestellung von ${fmtN(F.m)} ${F.prod} bei der ${esc(C.name)}. Höchster Nutzwert, beste Qualität und kürzeste Lieferzeit bei nur ${fmtE(F.diff)} Mehrkosten.</p>
+    <h3>Deine Versuche</h3>
+    <ol class="protokoll">${S.protokoll.map(p=>`<li><span>${p.titel}</span><b class="${p.p===0?"null":""}">${p.p===0?"Lösung angezeigt":p.versuch+". Versuch · "+p.p+" P."}</b></li>`).join("")}</ol>
+    <p class="klein">Mach ein Foto oder einen Screenshot dieser Seite als Ergebnissicherung.</p>
+    <button class="primaer" id="neu">Neuen Fall starten</button>`;
+  $("#neu").onclick = ()=> neuerFall(zufallsSeed());
+}
+
+// ---------- Mappe ----------
+const tabName = id => id==="nwa" ? "Nutzwertanalyse" : id==="erg" ? "Ergebnisse" : id==="sit" ? "Situation" : "Angebot " + id;
+function zurUnterlage(i){
+  const st = STATIONEN[Math.min(i, STATIONEN.length-1)]; zeigeTab(st.tab);
+  if (matchMedia("(max-width:900px)").matches) document.querySelector("aside").scrollIntoView({block:"start"});
+}
+let aktivTab = "sit";
+function zeigeTab(id){ aktivTab = String(id); renderMappe(); }
+function renderMappe(){
+  const L3 = [F.A,F.B,F.C].sort((x,y)=>x.nr-y.nr);
+  const tabs = [["sit","Situation"], ...L3.map(L=>[String(L.nr),`Angebot ${L.nr}`]), ["nwa","Nutzwertanalyse"], ["erg","Ergebnisse"]];
+  $("#tabs").innerHTML = tabs.map(([id,l])=>`<button role="tab" id="tab-${id}" aria-selected="${aktivTab===id}" data-id="${id}">${l}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b=> b.onclick = ()=> zeigeTab(b.dataset.id));
+  let html = "";
+  if (aktivTab==="sit") html = `<h3>Fly Bike Werke GmbH</h3><p>Der bisherige Lieferant für ${F.prod} hat seine Preise um 20 % erhöht. Frau Nemitz-Müller aus dem Einkauf hat drei Angebote über jeweils <b>${fmtN(F.m)} Stück</b> eingeholt.</p><p>Die Fly Bike Werke GmbH nutzt grundsätzlich jeden angebotenen Skonto.</p><dl class="fakten"><div><dt>Produkt</dt><dd>${F.prod}</dd></div><div><dt>Bestellmenge</dt><dd>${fmtN(F.m)} Stück</dd></div><div><dt>Angebote</dt><dd>${L3.map(L=>esc(L.name)).join("<br>")}</dd></div></dl>`;
+  else if (aktivTab==="nwa") html = nwaTabelle();
+  else if (aktivTab==="erg") html = S.ergebnisse.length ? `<h3>Deine Ergebnisse</h3><dl class="fakten">${S.ergebnisse.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : `<h3>Deine Ergebnisse</h3><p class="leer">Hier erscheinen deine gelösten Ergebnisse.</p>`;
+  else { const L = L3[+aktivTab-1]; html = `<p class="kicker">Angebot ${L.nr}</p><h3>${esc(L.name)}</h3><p class="ort">${L.ort}</p>${angebotText(L)}`; }
+  $("#mappeInhalt").innerHTML = html;
+}
+function nwaTabelle(){
+  const L3 = [F.A,F.B,F.C].sort((x,y)=>x.nr-y.nr), gw = F.gw;
+  const zelle = (L,i) => (i===3 && !S.tt) ? `<td>?</td>` : `<td><b>${L.punkte[i]}</b> <span class="gew">${L.punkte[i]*gw[i]}</span></td>`;
+  return `<h3>Nutzwertanalyse</h3><p class="klein">Skala 1–9. Normalpunktzahl 5, wenn keine Informationen vorliegen oder es keine Besonderheiten gab. In jeder Zelle: Punkte und Punkte × Gewicht.</p>
+  <div class="tabelle-wrap"><table class="nwa"><thead><tr><th>Kriterium</th><th>Gew.</th>${L3.map(L=>`<th>Angebot ${L.nr}<small>${esc(L.name)}</small></th>`).join("")}</tr></thead>
+  <tbody>${KRITERIEN.map((k,i)=>`<tr><th scope="row">${k}</th><td>${gw[i]}</td>${L3.map(L=>zelle(L,i)).join("")}</tr>`).join("")}
+  <tr class="summe"><th scope="row">Gesamtnutzwert</th><td>100</td>${L3.map(L=>`<td>${S.nwFertig?L.nw:"?"}</td>`).join("")}</tr></tbody></table></div>`;
+}
+function renderErgebnisse(){ if (aktivTab==="erg") renderMappe(); }
+
+function zufallsSeed(){ return 1000 + Math.floor(Math.random()*90000); }
+function startSeed(){ const m = location.hash.match(/^#fall-(\d{1,6})$/); return m ? +m[1] : zufallsSeed(); }
+
+// ---------- Zwischenstand speichern (im Browser dieses Geräts) ----------
+const SPEICHER_KEY = "fbw-lernformat-05-stand", SPEICHER_FELDER = ["punkte","protokoll","ergebnisse","tt","nwFertig"];
+const speicher = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} } };
+const fallKennung = () => [F.seed, F.m, F.A.name, F.B.name, F.C.name].join("|");
+function ladeStand(){ try { const d = JSON.parse(speicher.get(SPEICHER_KEY)); return d && d.v===1 ? d : null; } catch(e){ return null; } }
+function loescheStand(){ speicher.del(SPEICHER_KEY); speicher.del(SPEICHER_KEY+"-entwurf"); }
+function speichereStand(fertig){
+  let st = S.station, tl = S.teil;
+  if (!fertig){ const s = STATIONEN[st]; if (tl < s.teile.length-1) tl++; else if (st < STATIONEN.length-1){ st++; tl = 0; } else fertig = true; }
+  const d = {v:1, seed:F.seed, kennung:fallKennung(), fertig:!!fertig, station:st, teil:tl, zeit:Date.now(), S:{}};
+  for (const f of SPEICHER_FELDER) d.S[f] = S[f];
+  speicher.set(SPEICHER_KEY, JSON.stringify(d)); speicher.del(SPEICHER_KEY+"-entwurf");
+}
+function setzeFort(d){
+  neuerFall(d.seed);
+  if (fallKennung() !== d.kennung){ loescheStand(); renderStart(); return; }
+  Object.assign(S, d.S); S.gestartet = true;
+  if (d.fertig){ renderEnde(); return; }
+  S.station = d.station; S.teil = d.teil;
+  renderAufgabe(); renderMappe(); renderKopf();
+}
+// Eingaben der aktuellen Aufgabe zwischenspeichern, damit nichts verloren geht
+function speichereEntwurf(){
+  if (!S || !S.gestartet || S.geloest || S.station >= STATIONEN.length) return;
+  const w = {station:S.station, teil:S.teil, werte:{}};
+  document.querySelectorAll("#aufgabe input[id]").forEach(el=>{ if (el.value) w.werte[el.id] = el.value; });
+  speicher.set(SPEICHER_KEY+"-entwurf", JSON.stringify(w));
+}
+function fuelleEntwurf(){
+  try { const w = JSON.parse(speicher.get(SPEICHER_KEY+"-entwurf")); if (!w || w.station!==S.station || w.teil!==S.teil) return;
+    for (const [id,v] of Object.entries(w.werte)){ const el = document.getElementById(id); if (el && !el.value) el.value = v; } } catch(e){}
+}
+document.addEventListener("input", e=>{ if (e.target.closest && e.target.closest("#aufgabe")) speichereEntwurf(); });
+{ const _start = renderStart, _aufgabe = renderAufgabe, _abschl = abschliessen, _ende = renderEnde;
+  renderAufgabe = function(){ _aufgabe.apply(this, arguments); fuelleEntwurf(); };
+  abschliessen = function(){ _abschl.apply(this, arguments); speichereStand(false); };
+  renderEnde = function(){ _ende.apply(this, arguments); speichereStand(true);
+    const n = document.getElementById("neu"); if (n){ const alt = n.onclick; n.onclick = ()=>{ loescheStand(); alt(); }; } };
+  renderStart = function(){ _start.apply(this, arguments);
+    const b = document.getElementById("startBtn"); if (b){ const alt = b.onclick; b.onclick = ()=>{ loescheStand(); alt(); }; }
+    const d = ladeStand(); if (!d) return;
+    const z = new Date(d.zeit), zeit = z.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"}) + ", " + z.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}) + " Uhr";
+    const box = `<div id="standBox" style="border:2px solid var(--accent);border-radius:12px;padding:.8rem 1rem;margin:0 0 1rem">
+      <p style="margin:0 0 .3rem"><b>Gespeicherter Stand gefunden</b></p>
+      <p style="margin:0 0 .6rem">Fall ${d.seed} · ${d.fertig ? "abgeschlossen" : "Station " + (d.station+1) + " von " + STATIONEN.length} · ${d.S.punkte} Punkte · gespeichert am ${zeit}</p>
+      <button class="primaer" id="fortsetzen">${d.fertig ? "Auswertung anzeigen" : "Weiter bearbeiten"}</button>
+      <p class="klein" style="margin:.6rem 0 0">Mit dem Knopf unten startest du stattdessen einen neuen Fall. Der gespeicherte Stand wird dabei gelöscht.</p></div>`;
+    document.getElementById("aufgabe").insertAdjacentHTML("afterbegin", box);
+    document.getElementById("fortsetzen").onclick = ()=> setzeFort(d);
+  };
+}
+
+neuerFall(startSeed());
+
+</script>
+</body>
+</html>
