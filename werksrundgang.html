@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Werksrundgang Inventur</title>
+<style>
+:root{
+  --bg:#f3f8fc; --surface:#ffffff; --ink:#1f3347; --muted:#5b7186; --line:#d5e3ee;
+  --head1:#e2f1fb; --head2:#e6f7ef;
+  --accent:#1670b0; --accent-ink:#ffffff; --accent-soft:#e3f0fa;
+  --teal:#0f8f7a; --teal-soft:#dff5ef; --sun:#e8a21a; --sun-soft:#fff3d6;
+  --ok:#1d7f49; --ok-bg:#e2f5e9; --warn:#7f5500; --warn-bg:#fff6db; --warn-strong:#ffe8a8; --bad:#bb3326; --bad-bg:#fdebe8; --info-bg:#edf5fc;
+  --font:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#0f1b26; --surface:#172735; --ink:#e3edf5; --muted:#9db2c5; --line:#2a4257;
+  --head1:#15293a; --head2:#13302a;
+  --accent:#62b6ee; --accent-ink:#06202f; --accent-soft:#1b3448;
+  --teal:#4fd1b5; --teal-soft:#123a33; --sun:#f5c25a; --sun-soft:#3a2f12;
+  --ok:#62d19a; --ok-bg:#123222; --warn:#f2c46b; --warn-bg:#302610; --warn-strong:#433410; --bad:#ff958a; --bad-bg:#3b1a16; --info-bg:#1a2e40;
+  color-scheme: dark; }}
+*{box-sizing:border-box}
+html,body{margin:0; max-width:100%; overflow-x:hidden}
+body{background:var(--bg); color:var(--ink); font:17px/1.5 var(--font)}
+h1,h2,h3{margin:0; line-height:1.2; text-wrap:balance}
+h2{font-size:1.5rem} h3{font-size:1.2rem}
+p{margin:.5rem 0}
+button{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+
+header{background:linear-gradient(100deg,var(--head1),var(--head2)); border-bottom:1px solid var(--line); padding:.7rem clamp(14px,3vw,32px); display:flex; flex-wrap:wrap; gap:.6rem 1.5rem; align-items:center; justify-content:space-between}
+.marke small{display:block; font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700}
+.marke h1{font-size:1.35rem; color:var(--accent)}
+#pfad{list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0}
+#pfad button{min-width:44px; height:44px; border-radius:12px; border:2px solid var(--line); background:var(--surface); color:var(--muted); font-weight:700; padding:0 .45rem; display:grid; place-items:center; font-size:.95rem}
+#pfad button:not(:disabled){cursor:pointer}
+#pfad button:not(:disabled):hover{border-color:var(--accent)}
+#pfad button:disabled{opacity:.5}
+#pfad li.aktiv button{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
+#pfad li.fertig button{background:var(--teal); border-color:var(--teal); color:#fff}
+.status{display:flex; gap:1.2rem; align-items:center; font-variant-numeric:tabular-nums}
+.status .lbl{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; display:block; font-weight:700}
+.status .wert{font-size:1.25rem; font-weight:700}
+
+main{display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(16px,2.5vw,28px); padding:clamp(14px,2.5vw,28px); max-width:1340px; margin:0 auto; align-items:start}
+.karte{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:clamp(16px,2.5vw,28px)}
+#aufgabe{display:flex; flex-direction:column; gap:.8rem; border-top:6px solid var(--accent); min-width:0}
+.kicker{font-size:.8rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); font-weight:700; margin:0}
+.kopfzeile{display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap}
+.pill{font-size:.78rem; font-weight:700; padding:.15rem .65rem; border-radius:99px; background:var(--accent-soft); color:var(--accent); white-space:nowrap}
+.nachricht{display:flex; gap:.85rem; background:var(--info-bg); border-radius:12px; padding:.85rem 1rem}
+.avatar{flex:none; width:42px; height:42px; border-radius:50%; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; font-weight:700}
+.absender{font-weight:700; font-size:.85rem; color:var(--muted); margin:0}
+.nachricht p:last-child{margin-bottom:0}
+.frage{font-size:1.08rem; font-weight:600; max-width:64ch}
+.liste{margin:.25rem 0; padding-left:1.2rem} .liste li{margin:.35rem 0}
+
+.objekte{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:.6rem}
+.obj{position:relative; text-align:left; min-height:92px; padding:.7rem .8rem; border:2px solid var(--line); background:var(--surface); border-radius:12px; cursor:pointer; display:flex; flex-direction:column; gap:.3rem; line-height:1.25}
+.obj .ic{font-size:1.9rem; line-height:1}
+.obj:hover{border-color:var(--accent)}
+.obj.gewaehlt{border-color:var(--accent); background:var(--accent-soft)}
+.obj.ent::after{content:"✓"; position:absolute; right:.5rem; top:.4rem; color:var(--teal); font-weight:800}
+.fortschritt{display:flex; align-items:center; gap:.7rem; flex-wrap:wrap}
+.balken{flex:1; min-width:120px; height:10px; background:var(--line); border-radius:99px; overflow:hidden}
+.balken i{display:block; height:100%; background:var(--teal); border-radius:99px; transition:width .3s}
+
+.lernkarte{border:2px solid var(--accent); border-radius:14px; padding:1rem 1.1rem; background:var(--surface); scroll-margin-top:12px}
+.lernkarte.falle{border-color:var(--sun); background:var(--sun-soft)}
+.lernkarte h3{color:var(--accent); display:flex; gap:.5rem; align-items:center}
+.lernkarte.falle h3{color:var(--warn)}
+.lernkarte .hier{color:var(--muted); margin:.2rem 0 .5rem; font-size:.95rem}
+.chips{display:flex; flex-wrap:wrap; gap:.4rem; margin:.4rem 0}
+.chip{font-size:.8rem; font-weight:700; padding:.15rem .6rem; border-radius:99px; border:1.5px solid var(--line)}
+.chip.A{border-color:var(--accent); color:var(--accent)} .chip.P{border-color:var(--teal); color:var(--teal)}
+.lk-abschnitt{margin:.6rem 0 0}
+.lk-abschnitt b{display:block; font-size:.78rem; text-transform:uppercase; letter-spacing:.07em; color:var(--muted)}
+.merk{background:var(--teal-soft); border-radius:10px; padding:.5rem .8rem; margin-top:.7rem}
+.merk b{color:var(--teal)}
+
+.optionen{display:grid; gap:.5rem}
+.option{text-align:left; min-height:48px; padding:.65rem .9rem; border:2px solid var(--line); background:var(--surface); border-radius:10px; cursor:pointer; line-height:1.35}
+.option:hover:not(:disabled){border-color:var(--accent)}
+.option.versucht{border-style:dashed; color:var(--muted); text-decoration:line-through}
+.option.korrekt{border-color:var(--ok); background:var(--ok-bg); text-decoration:none; color:var(--ink)}
+.option:disabled{cursor:default}
+.zahl{display:flex; align-items:center; gap:.6rem; flex-wrap:wrap}
+.zahl input{font:inherit; font-size:1.2rem; font-variant-numeric:tabular-nums; width:min(240px,100%); min-height:48px; padding:.5rem .75rem; border:2px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); text-align:right}
+.zahl input:focus{border-color:var(--accent); outline:none}
+.zahl input.fehler{border-color:var(--bad); background:var(--bad-bg)}
+.zahl input.ok{border-color:var(--ok); background:var(--ok-bg)}
+.zahl span{font-weight:700; color:var(--muted)}
+.aktionen{display:flex; align-items:center; gap:.8rem 1rem; flex-wrap:wrap}
+.primaer{background:var(--accent); color:var(--accent-ink); border:0; border-radius:10px; min-height:48px; padding:.6rem 1.3rem; font-weight:700; cursor:pointer}
+.primaer:hover{filter:brightness(1.08)}
+.primaer:disabled{opacity:.45; cursor:not-allowed; filter:none}
+.zweit{background:var(--surface); color:var(--accent); border:2px solid var(--accent); border-radius:10px; min-height:48px; padding:.5rem 1.1rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center}
+.zweit:hover{background:var(--accent-soft)}
+.leise{background:none; border:0; color:var(--muted); text-decoration:underline; cursor:pointer; padding:.4rem 0; min-height:44px}
+.versuche{color:var(--muted); font-size:.9rem; display:flex; align-items:center; gap:.5rem}
+.punkte-dots{display:inline-flex; gap:4px}
+.punkte-dots i{width:10px; height:10px; border-radius:50%; background:var(--accent)}
+.punkte-dots i.weg{background:var(--line)}
+.box{border-radius:10px; padding:.8rem 1rem; border-left:5px solid}
+.box p{margin:.3rem 0}
+.box .label{font-weight:700; margin-top:0}
+.box.ok{background:var(--ok-bg); border-color:var(--ok)} .box.ok .label{color:var(--ok)}
+.box.hinweis{background:var(--warn-bg); border-color:var(--warn)} .box.hinweis.stark{background:var(--warn-strong)} .box.hinweis .label{color:var(--warn)}
+.box.loesung{background:var(--bad-bg); border-color:var(--bad)} .box.loesung .label{color:var(--bad)}
+.box.info{background:var(--info-bg); border-color:var(--accent)}
+.diag{font-weight:600}
+.klein{font-size:.88rem; color:var(--muted)}
+.toast{position:fixed; left:50%; top:16px; transform:translateX(-50%); background:var(--teal-soft); color:var(--ink); border:2px solid var(--teal); border-radius:12px; padding:.6rem 1rem; font-weight:700; z-index:90; box-shadow:0 6px 20px rgba(0,0,0,.12); max-width:92vw; text-align:center}
+.gross{font-size:3rem; font-weight:700; line-height:1; margin:.25rem 0; font-variant-numeric:tabular-nums; color:var(--accent)}
+.gross span{font-size:1.1rem; color:var(--muted); font-weight:600}
+.ergebnis{border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums}
+.ergebnis th,.ergebnis td{padding:.4rem .5rem; border:1px solid var(--line); text-align:left}
+.ergebnis td.r{text-align:right}
+
+/* Bilanz in T-Kontenform */
+.bilanz{display:grid; grid-template-columns:1fr 1fr; border-top:2px solid var(--ink); font-size:.95rem}
+.bilanz > div{padding:.3rem .5rem .6rem}
+.bilanz > div:first-child{border-right:2px solid var(--ink)}
+.bilanz .seite{font-weight:800; text-align:center; padding:.2rem 0 .4rem; border-bottom:1px solid var(--line)}
+.bilanz .gr{font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; font-weight:800; margin:.55rem 0 .15rem; color:var(--accent)}
+.bilanz .gr.P{color:var(--teal)}
+.bilanz .pos{padding:.18rem 0 .18rem .5rem; border-bottom:1px dotted var(--line); line-height:1.25}
+.bilanz .pos.neu{animation:blink 1.6s ease}
+.bilanz .offen{color:var(--muted); letter-spacing:.15em}
+.bilanz-titel{text-align:center; font-weight:800; margin:.2rem 0 .4rem}
+.bilanz-fuss{display:grid; grid-template-columns:1fr 1fr; border-top:3px double var(--ink); font-weight:700; font-size:.9rem}
+.bilanz-fuss div{padding:.3rem .5rem} .bilanz-fuss div:first-child{border-right:2px solid var(--ink)}
+@keyframes blink{0%,60%{background:var(--sun-soft)}100%{background:transparent}}
+
+/* Lernkarten zum Umdrehen */
+.karten{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:.6rem}
+.dreh{text-align:left; border:2px solid var(--line); background:var(--surface); border-radius:12px; padding:.75rem .85rem; cursor:pointer; min-height:110px; line-height:1.35}
+.dreh:hover{border-color:var(--accent)}
+.dreh .vorne{display:flex; flex-direction:column; gap:.35rem; font-weight:700}
+.dreh .vorne .ic{font-size:1.7rem}
+.dreh .hinten{display:none; font-size:.92rem}
+.dreh.um{background:var(--accent-soft); border-color:var(--accent)}
+.dreh.um .vorne{display:none} .dreh.um .hinten{display:block}
+.dreh small{display:block; color:var(--muted); font-size:.8rem; margin-top:.35rem}
+
+aside#mappe{position:sticky; top:16px; padding:0; overflow:hidden; min-width:0}
+.mappe-kopf{display:none}
+#tabs{display:flex; overflow-x:auto; border-bottom:1px solid var(--line); background:var(--bg)}
+#tabs button{border:0; background:none; min-height:44px; padding:.6rem .95rem; cursor:pointer; white-space:nowrap; color:var(--muted); font-weight:600; border-bottom:3px solid transparent}
+#tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--accent); background:var(--surface)}
+#mappeInhalt{padding:clamp(14px,2.5vw,24px); max-height:calc(100vh - 130px); overflow-y:auto}
+#mappeBtn, #schleier{display:none}
+
+@media (max-width:1000px){
+  main{grid-template-columns:1fr; padding-bottom:96px}
+  aside#mappe{position:fixed; top:0; right:0; bottom:0; width:min(560px,92vw); border-radius:0; z-index:60; transform:translateX(105%); transition:transform .25s ease; display:flex; flex-direction:column; border:0; border-left:1px solid var(--line); box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+  aside#mappe.offen{transform:none}
+  .mappe-kopf{display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.5rem .8rem; border-bottom:1px solid var(--line); background:var(--head1)}
+  #tabs{flex:none}
+  #mappeInhalt{max-height:none; flex:1; overflow-y:auto}
+  #mappeBtn{display:block; position:fixed; right:16px; bottom:16px; z-index:55; background:var(--accent); color:var(--accent-ink); border:0; border-radius:99px; min-height:52px; padding:.6rem 1.3rem; font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,.2); cursor:pointer}
+  #schleier{position:fixed; inset:0; background:rgba(10,25,40,.35); z-index:58}
+  #schleier.offen{display:block}
+}
+@media (max-width:600px){
+  aside#mappe{width:100vw}
+  header{flex-direction:column; align-items:stretch}
+  #pfad{order:3}
+  .status{justify-content:space-between}
+  .objekte{grid-template-columns:1fr 1fr}
+  .bilanz{font-size:.88rem}
+  .toast{top:auto; bottom:84px; font-size:.92rem}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important; scroll-behavior:auto !important} }
+</style>
+</head>
+<body>
+<noscript><div style="max-width:40rem;margin:1.5rem auto;padding:1.2rem 1.4rem;border:3px solid #bb3326;border-radius:12px;background:#fdebe8;color:#1f3347;font:17px/1.5 Arial,sans-serif">
+<p style="margin:0 0 .5rem;font-weight:700;font-size:1.2rem">Das Lernformat kann hier nicht starten.</p>
+<p style="margin:0 0 .5rem">Diese Vorschau führt keine Programme aus. Das passiert zum Beispiel, wenn du die Datei in Teams, in OneDrive oder auf dem iPad bzw. iPhone in der App „Dateien“ antippst.</p>
+<p style="margin:0">Scanne den QR-Code deiner Lehrkraft oder öffne den Link im Browser (Safari, Chrome, Edge). Dann startet das Lernformat direkt.</p>
+</div></noscript>
+<header>
+  <div class="marke"><small>Fly Bike Werke GmbH · Rechnungswesen</small><h1>Werksrundgang Inventur</h1></div>
+  <ol id="pfad" aria-label="Stationen"></ol>
+  <div class="status">
+    <div><span class="lbl">Entdeckt</span><span class="wert" id="entdecktWert">0</span></div>
+    <div><span class="lbl">Punkte</span><span class="wert" id="punkte">0</span></div>
+  </div>
+</header>
+<main>
+  <section id="aufgabe" class="karte" aria-live="polite"></section>
+  <aside id="mappe" class="karte" aria-label="Bilanz und Lernkarten">
+    <div class="mappe-kopf"><b>Bilanz &amp; Lernkarten</b><button type="button" class="zweit" id="mappeZu">Zurück zum Rundgang</button></div>
+    <div id="tabs" role="tablist"></div>
+    <div id="mappeInhalt" role="tabpanel"></div>
+  </aside>
+</main>
+<div id="schleier"></div>
+<button type="button" id="mappeBtn">Bilanz &amp; Lernkarten</button>
+<script>
+window.addEventListener("error", function(e){
+  try{
+    var d=document.getElementById("fehlerbox");
+    if(!d){ d=document.createElement("div"); d.id="fehlerbox";
+      d.setAttribute("style","position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;padding:.7rem 1rem;border:2px solid #bb3326;border-radius:10px;background:#fdebe8;color:#1f3347;font:14px/1.4 Arial,sans-serif");
+      (document.body||document.documentElement).appendChild(d); }
+    d.textContent="Technischer Fehler – bitte Screenshot an die Lehrkraft: "+(e.message||"unbekannt")+" (Zeile "+(e.lineno||"?")+")";
+  }catch(x){}
+});
+</script>
+<script>
+(function(){
+"use strict";
+// ===================== Begriffe =====================
+const P = {
+  gug:{name:"Grundstücke und Gebäude", kurz:"Grundstücke und Gebäude", ab:"GuG", gr:"AV", ic:"🏭",
+    erkl:"Grundstücke sind die Flächen, die dem Unternehmen gehören. Gebäude sind die Bauten darauf, z. B. Werkshalle, Lager und Verwaltung. Sie werden viele Jahre genutzt.",
+    bsp:"Das Werksgelände der Fly Bike Werke mit Werkshalle, Lagerhalle und Verwaltungsgebäude.",
+    merk:"Grund und Boden bewegen sich nicht. Sie bleiben dauerhaft im Unternehmen."},
+  fuhrpark:{name:"Fuhrpark", kurz:"Fuhrpark", gr:"AV", ic:"🚚",
+    erkl:"Zum Fuhrpark gehören alle Fahrzeuge des Unternehmens, also Pkw und Lkw. Sie werden mehrere Jahre genutzt.",
+    bsp:"Der Lkw, mit dem Fahrräder an die Händler geliefert werden, und der Pkw des Außendienstes.",
+    merk:"Das Fahrzeug fährt ständig herum, bleibt aber jahrelang im Unternehmen. Deshalb gehört es zum Anlagevermögen."},
+  bga:{name:"Betriebs- und Geschäftsausstattung", kurz:"BGA", ab:"BGA", gr:"AV", ic:"🖥️",
+    erkl:"Hierzu zählen alle Gegenstände im Büro, die länger genutzt werden, z. B. Schreibtische, PCs und Schränke. Verbrauchsmaterial wie Papier gehört nicht dazu.",
+    bsp:"Die PCs, Schreibtische, Bürostühle und Aktenschränke in der Verwaltung.",
+    merk:"Wird es lange genutzt? Dann BGA. Wird es verbraucht (Papier, Toner)? Dann keine BGA."},
+  roh:{name:"Rohstoffe", kurz:"Rohstoffe", gr:"UV", ic:"📏",
+    erkl:"Rohstoffe sind die Hauptbestandteile eines Produkts. Sie gehen in das Produkt ein und machen den wesentlichen Teil davon aus.",
+    bsp:"Rohre und Bleche aus Stahl und Aluminium für die Fahrradrahmen.",
+    merk:"Ohne Rohstoff kein Fahrrad: Er ist die Hauptsache im Produkt."},
+  hilf:{name:"Hilfsstoffe", kurz:"Hilfsstoffe", gr:"UV", ic:"🔩",
+    erkl:"Hilfsstoffe gehen ebenfalls in das Produkt ein, sind aber nur Nebenbestandteile. Sie sind meist klein und haben einen geringen Wert.",
+    bsp:"Farben und Grundierungen, Schrauben und Kleinteile.",
+    merk:"Im Fahrrad drin, aber nur Nebensache: Hilfsstoff."},
+  betr:{name:"Betriebsstoffe", kurz:"Betriebsstoffe", gr:"UV", ic:"🛢️",
+    erkl:"Betriebsstoffe gehen nicht in das Produkt ein. Sie werden verbraucht, damit die Maschinen und die Produktion laufen.",
+    bsp:"Heizöl und Schmierstoffe für die Maschinen. Auch Strom, Gas und Wasser werden verbraucht. Sie lassen sich aber nicht lagern und tauchen deshalb bei der Inventur nicht als Bestand auf.",
+    merk:"Im fertigen Fahrrad nicht zu finden, aber für die Produktion nötig: Betriebsstoff."},
+  unf:{name:"Unfertige Erzeugnisse", kurz:"Unfertige Erzeugnisse", gr:"UV", ic:"🛠️",
+    erkl:"Unfertige Erzeugnisse sind Produkte, die zum Zeitpunkt der Inventur noch nicht fertiggestellt sind.",
+    bsp:"Geschweißte Rahmen, die noch lackiert werden müssen, oder Fahrräder, die halb montiert am Montageband stehen.",
+    merk:"Schon in Arbeit, aber noch nicht verkaufsfertig."},
+  fert:{name:"Fertige Erzeugnisse", kurz:"Fertige Erzeugnisse", gr:"UV", ic:"🚲",
+    erkl:"Fertige Erzeugnisse sind Produkte, die zum Zeitpunkt der Inventur schon fertiggestellt, aber noch nicht verkauft sind.",
+    bsp:"Verpackte Trekkingräder und E-Bikes im Fertigwarenlager.",
+    merk:"Fertig, aber noch bei uns: fertiges Erzeugnis."},
+  ford:{name:"Forderungen aus Lieferungen und Leistungen", kurz:"Forderungen aLL", gr:"UV", ic:"📤",
+    erkl:"Forderungen entstehen im Verkauf: Ein Kunde hat Ware erhalten, aber noch nicht bezahlt. Wir bekommen also noch Geld.",
+    bsp:"Das Radhaus Meyer hat 20 Fahrräder abgeholt und bezahlt erst in 30 Tagen.",
+    merk:"Forderung: Der Kunde schuldet UNS Geld. Das ist Vermögen."},
+  bank:{name:"Bankguthaben", kurz:"Bankguthaben", gr:"UV", ic:"🏦",
+    erkl:"Bankguthaben ist das Geld, das auf unserem Bankkonto zur Verfügung steht.",
+    bsp:"Der Kontostand bei der Sparkasse laut Kontoauszug.",
+    merk:"Geld auf dem Konto: Bank. Geld zum Anfassen: Kasse."},
+  kasse:{name:"Kasse", kurz:"Kasse", gr:"UV", ic:"💶",
+    erkl:"Kasse ist das Bargeld, das im Unternehmen für Barzahlungen zur Verfügung steht.",
+    bsp:"Scheine und Münzen in der Handkasse, z. B. für Briefmarken oder kleine Einkäufe.",
+    merk:"Bargeld ist sofort verfügbar. Deshalb steht die Kasse in der Bilanz ganz unten."},
+  ek:{name:"Eigenkapital", kurz:"Eigenkapital", gr:"EK", ic:"💼",
+    erkl:"Eigenkapital ist das Kapital, das die Eigentümer selbst eingebracht oder als Gewinn im Unternehmen gelassen haben. Es ist keine Schuld gegenüber Fremden.",
+    bsp:"Eigenkapital = Vermögen − Schulden. Beispiel: 900.000 € Vermögen − 600.000 € Schulden = 300.000 € Eigenkapital.",
+    merk:"Ziehe ALLE Schulden ab: Darlehen und Verbindlichkeiten."},
+  darl:{name:"Darlehen", kurz:"Darlehen", gr:"FK", ic:"📝",
+    erkl:"Darlehen sind langfristige Kredite, die wir von einer Bank erhalten haben. Sie werden über mehrere Jahre zurückgezahlt.",
+    bsp:"Die Sparkasse hat 300.000 € für den Bau der Lagerhalle geliehen, Laufzeit 10 Jahre.",
+    merk:"Langfristig von der Bank geliehen: Darlehen."},
+  verb:{name:"Verbindlichkeiten aus Lieferungen und Leistungen", kurz:"Verbindlichkeiten aLL", gr:"FK", ic:"📥",
+    erkl:"Verbindlichkeiten entstehen im Einkauf: Wir haben Material von einem Lieferanten erhalten, aber noch nicht bezahlt.",
+    bsp:"Die Stahlhandel Ruhr GmbH hat Stahlrohre geliefert. Die Rechnung ist in 30 Tagen fällig.",
+    merk:"Verbindlichkeit: WIR schulden dem Lieferanten Geld. Das ist eine Schuld."},
+  av:{name:"Anlagevermögen", kurz:"Anlagevermögen", gr:"O", ic:"⚓",
+    erkl:"Zum Anlagevermögen gehören alle Vermögensgegenstände, die dauerhaft, d. h. länger als ein Jahr, im Unternehmen bleiben.",
+    bsp:"Grundstücke und Gebäude, Fuhrpark, BGA.",
+    merk:"Anlage wie Anker: Es bleibt fest im Unternehmen."},
+  uv:{name:"Umlaufvermögen", kurz:"Umlaufvermögen", gr:"O", ic:"🔄",
+    erkl:"Zum Umlaufvermögen gehören alle Vermögensgegenstände, die nicht dauerhaft im Unternehmen bleiben. Sie werden kurzfristig verbraucht, verarbeitet, verkauft oder in Geld umgewandelt.",
+    bsp:"Roh-, Hilfs- und Betriebsstoffe, unfertige und fertige Erzeugnisse, Forderungen, Bankguthaben, Kasse.",
+    merk:"Umlauf heißt: ständig in Bewegung. Material wird zum Fahrrad, das Fahrrad zur Forderung, die Forderung zu Geld."},
+  fk:{name:"Schulden (Fremdkapital)", kurz:"Schulden (Fremdkapital)", gr:"O", ic:"🧾",
+    erkl:"Schulden sind Kapital, das dem Unternehmen von Fremden zur Verfügung gestellt wurde. Es muss zurückgezahlt werden.",
+    bsp:"Darlehen (langfristig) und Verbindlichkeiten aLL (kurzfristig).",
+    merk:"Fremdkapital ist geliehenes Geld, das zurückgezahlt werden muss."},
+  bilanz:{name:"Bilanz", kurz:"Bilanz", gr:"O", ic:"⚖️",
+    erkl:"Die Bilanz stellt Vermögen und Kapital gegenüber. Links (Aktiva) steht, was das Unternehmen besitzt. Rechts (Passiva) steht, woher das Geld dafür kommt: Eigenkapital und Schulden. Beide Seiten sind immer gleich groß.",
+    bsp:"Die Aktiva sind nach Liquidität geordnet: oben das, was am längsten im Unternehmen bleibt, unten das Bargeld. Die Passiva sind nach Fälligkeit geordnet: oben das Eigenkapital, dann die langfristigen und zuletzt die kurzfristigen Schulden.",
+    merk:"Aktiva = Passiva. Vermögen = Eigenkapital + Schulden."}
+};
+const GR_TEXT = {AV:[["A","Aktiva"],["","Anlagevermögen"]], UV:[["A","Aktiva"],["","Umlaufvermögen"]], EK:[["P","Passiva"],["","Eigenkapital"]], FK:[["P","Passiva"],["","Schulden (Fremdkapital)"]], O:[["","Oberbegriff der Bilanz"]]};
+const AV = ["gug","fuhrpark","bga"], UV = ["roh","hilf","betr","unf","fert","ford","bank","kasse"], FK = ["darl","verb"];
+const ALLE = [...AV, ...UV, "ek", ...FK, "av","uv","fk","bilanz"];
+
+// ===================== Stationen =====================
+const STATIONEN = [
+ {titel:"Werksgelände", msg:"Hallo! Schön, dass du mich bei der Vorbereitung der Inventur begleitest. Wir beginnen draußen auf dem Werksgelände. Tippe alles an, was hier zu den Fly Bike Werken gehört.",
+  objs:[{ic:"🏭",t:"Werkshalle mit Grundstück",p:"gug"},{ic:"🏢",t:"Verwaltungsgebäude",p:"gug"},{ic:"🚚",t:"Lkw für die Auslieferung",p:"fuhrpark"},{ic:"🚗",t:"Pkw des Außendienstes",p:"fuhrpark"}],
+  fragen:[
+   {f:"Die Fly Bike Werke kaufen einen neuen Lkw. Er soll acht Jahre lang Fahrräder ausliefern. Zu welcher Position gehört er?",
+    o:[["Fuhrpark",1,""],["Fertige Erzeugnisse",0,"Fertige Erzeugnisse sind unsere eigenen Produkte, die verkauft werden sollen. Den Lkw stellen wir nicht her und wir verkaufen ihn auch nicht."],["Betriebs- und Geschäftsausstattung (BGA)",0,"Zur BGA gehören Einrichtungsgegenstände wie Schreibtische und PCs. Für Fahrzeuge gibt es eine eigene Position."],["Grundstücke und Gebäude",0,"Ein Lkw ist beweglich. Grundstücke und Gebäude bleiben dagegen immer an derselben Stelle."]],
+    h1:"Überlege: Ist der Lkw eine Einrichtung, ein Produkt oder ein Fahrzeug?", h2:"Für alle Pkw und Lkw gibt es eine eigene Position.",
+    erk:"Lkw und Pkw gehören zum Fuhrpark. Weil der Lkw mehrere Jahre genutzt wird, ist er Anlagevermögen."},
+   {f:"Warum gehören Grundstücke und Gebäude zum Anlagevermögen?",
+    o:[["Sie bleiben dauerhaft, also länger als ein Jahr, im Unternehmen.",1,""],["Sie sind besonders teuer.",0,"Der Preis entscheidet nicht. Auch ein günstiger Schreibtisch kann Anlagevermögen sein. Entscheidend ist, wie lange etwas im Unternehmen bleibt."],["Sie werden in der Produktion verbraucht.",0,"Verbraucht werden z. B. Schmierstoffe. Die gehören zum Umlaufvermögen. Ein Gebäude wird nicht verbraucht."],["Sie stehen auf der Passivseite der Bilanz.",0,"Grundstücke und Gebäude sind Vermögen. Vermögen steht auf der Aktivseite."]],
+    h1:"Denke an den Merksatz: Anlage wie Anker.", h2:"Es geht darum, wie lange etwas im Unternehmen bleibt.",
+    erk:"Anlagevermögen bleibt länger als ein Jahr im Unternehmen. Ein Gebäude wird oft jahrzehntelang genutzt."}]},
+ {titel:"Büro", msg:"Weiter geht’s ins Büro. Hier steht einiges herum, aber nicht alles gehört in die Bilanz. Schau genau hin!",
+  objs:[{ic:"🖥️",t:"PCs in der Verwaltung",p:"bga"},{ic:"🪑",t:"Schreibtische und Aktenschränke",p:"bga"},{ic:"📄",t:"Druckerpapier im Regal",falle:{titel:"Achtung, Falle: keine BGA!",text:"Druckerpapier wird verbraucht. Es zählt zum Büromaterial und gehört nicht zur Betriebs- und Geschäftsausstattung. In unserer Bilanz kommt es nicht vor.",merk:"Zur BGA gehören nur Gegenstände, die länger genutzt werden."}},{ic:"💶",t:"Handkasse mit Bargeld",p:"kasse"}],
+  fragen:[
+   {f:"Im Büro liegen 20 Pakete Druckerpapier. Gehören sie zur BGA?",
+    o:[["Nein, Papier wird verbraucht. Es ist Büromaterial.",1,""],["Ja, weil das Papier im Büro liegt.",0,"Der Ort entscheidet nicht. Zur BGA gehören nur Gegenstände, die länger genutzt werden."],["Ja, weil Papier zum Anlagevermögen gehört.",0,"Papier ist nach kurzer Zeit verbraucht. Es bleibt nicht länger als ein Jahr im Unternehmen."],["Nein, Papier ist ein Rohstoff.",0,"Rohstoffe gehen als Hauptbestandteil in das Fahrrad ein. Papier ist kein Teil des Fahrrads."]],
+    h1:"Wie lange wird ein Blatt Papier genutzt?", h2:"Zur BGA gehören nur Gegenstände, die länger genutzt werden. Verbrauchsmaterial gehört nicht dazu.",
+    erk:"Papier, Toner und Stifte werden verbraucht. Sie sind Büromaterial und keine BGA."},
+   {f:"Frau Berger bezahlt Briefmarken mit Bargeld aus dem Büro. Von welcher Position geht das Geld ab?",
+    o:[["Kasse",1,""],["Bankguthaben",0,"Bankguthaben liegt auf dem Konto. Mit Bargeld hat es nichts zu tun."],["Betriebs- und Geschäftsausstattung (BGA)",0,"Die BGA ist die Büroeinrichtung, kein Geld."],["Forderungen aLL",0,"Forderungen sind Geld, das wir von Kunden noch bekommen. Es ist also noch gar nicht da."]],
+    h1:"Es geht um Bargeld, also Geld zum Anfassen.", h2:"Das Bargeld für Barzahlungen im Unternehmen hat eine eigene Position.",
+    erk:"Bargeld im Unternehmen ist die Kasse."}]},
+ {titel:"Materiallager", msg:"Jetzt wird es knifflig: Im Materiallager liegen drei Arten von Stoffen. Achte genau darauf, ob sie später im fertigen Fahrrad stecken – und ob als Hauptsache oder als Nebensache.",
+  objs:[{ic:"📏",t:"Stahl- und Aluminiumrohre",p:"roh"},{ic:"🔩",t:"Schrauben und Kleinteile",p:"hilf"},{ic:"🎨",t:"Lack und Grundierung",p:"hilf"},{ic:"🛢️",t:"Schmieröl für die Maschinen",p:"betr"},{ic:"🔥",t:"Heizöl im Tank",p:"betr"},{ic:"⚡",t:"Strom für die Schweißroboter",falle:{titel:"Betriebsstoff – aber kein Bestand",text:"Strom wird in der Produktion verbraucht. Er ist deshalb ein Betriebsstoff. Strom lässt sich aber nicht lagern und zählen. Bei der Inventur gibt es deshalb keinen Strom-Bestand.",merk:"Bei der Inventur wird nur erfasst, was am Stichtag tatsächlich vorhanden ist."}}],
+  fragen:[
+   {f:"Aluminiumrohre für den Fahrradrahmen gehören zu …",
+    o:[["den Rohstoffen.",1,""],["den Hilfsstoffen.",0,"Hilfsstoffe sind nur Nebenbestandteile, z. B. Schrauben. Der Rahmen ist aber die Hauptsache am Fahrrad."],["den Betriebsstoffen.",0,"Betriebsstoffe gehen nicht in das Produkt ein. Die Rohre stecken aber im fertigen Fahrrad."],["den unfertigen Erzeugnissen.",0,"Die Rohre sind noch gar nicht bearbeitet. Unfertig ist etwas erst, wenn die Produktion schon begonnen hat."]],
+    h1:"Frage dich: Steckt das Material im fertigen Fahrrad? Wenn ja: als Hauptsache oder als Nebensache?", h2:"Der Rahmen ist der wichtigste Teil des Fahrrads, also ein Hauptbestandteil.",
+    erk:"Rohre und Bleche sind die Hauptbestandteile des Fahrrads. Sie sind Rohstoffe."},
+   {f:"Schrauben, mit denen der Gepäckträger befestigt wird, gehören zu …",
+    o:[["den Hilfsstoffen.",1,""],["den Rohstoffen.",0,"Die Schrauben stecken zwar im Fahrrad, sind aber nur ein Nebenbestandteil."],["den Betriebsstoffen.",0,"Betriebsstoffe findest du im fertigen Fahrrad nicht. Die Schrauben aber schon."],["der Betriebs- und Geschäftsausstattung.",0,"Zur BGA gehört die Büroeinrichtung, nicht Material für die Produktion."]],
+    h1:"Steckt die Schraube im fertigen Fahrrad? Ist sie die Hauptsache?", h2:"Die Schraube ist im Fahrrad, aber nur ein kleiner Nebenbestandteil.",
+    erk:"Schrauben gehen in das Fahrrad ein, sind aber nur Nebenbestandteile. Deshalb sind sie Hilfsstoffe."},
+   {f:"Schmieröl für die Schweißmaschinen gehört zu …",
+    o:[["den Betriebsstoffen.",1,""],["den Hilfsstoffen.",0,"Hilfsstoffe landen im Fahrrad. Das Schmieröl bleibt aber in der Maschine."],["den Rohstoffen.",0,"Rohstoffe sind Hauptbestandteile des Fahrrads. Das Öl ist gar nicht im Fahrrad."],["dem Fuhrpark.",0,"Zum Fuhrpark gehören Fahrzeuge, kein Öl."]],
+    h1:"Findest du das Schmieröl im fertigen Fahrrad?", h2:"Das Öl wird nur für die Maschinen verbraucht. Es geht nicht in das Fahrrad ein.",
+    erk:"Schmieröl wird für die Maschinen verbraucht und geht nicht in das Fahrrad ein. Es ist ein Betriebsstoff."}]},
+ {titel:"Produktion und Fertigwarenlager", msg:"In der Produktion entstehen unsere Fahrräder. Hier kommt es darauf an, wie weit sie am Tag der Inventur schon sind.",
+  objs:[{ic:"🛠️",t:"Geschweißte Rahmen, noch ohne Lack",p:"unf"},{ic:"⚙️",t:"Halb montierte E-Bikes am Montageband",p:"unf"},{ic:"🚲",t:"Verpackte Trekkingräder im Lager",p:"fert"},{ic:"📦",t:"Versandbereite Kinderräder",p:"fert"}],
+  fragen:[
+   {f:"Ein Rahmen ist lackiert. Lenker, Sattel und Räder fehlen noch. Wozu gehört er bei der Inventur?",
+    o:[["Unfertige Erzeugnisse",1,""],["Fertige Erzeugnisse",0,"So kann das Fahrrad noch nicht verkauft werden. Es fehlen noch Teile."],["Rohstoffe",0,"An dem Rahmen wurde schon gearbeitet (geschweißt und lackiert). Damit ist er kein Rohstoff mehr."],["Hilfsstoffe",0,"Der Lack ist ein Hilfsstoff. Hier geht es aber um den ganzen Rahmen, an dem schon gearbeitet wurde."]],
+    h1:"Kann man den Rahmen so schon verkaufen?", h2:"An dem Rahmen wurde schon gearbeitet, aber er ist noch nicht fertig.",
+    erk:"Der Rahmen ist in Arbeit, aber noch nicht verkaufsfertig. Er ist ein unfertiges Erzeugnis."},
+   {f:"Zehn E-Bikes sind fertig montiert und verpackt. Ein Händler holt sie erst nächste Woche ab. Wozu gehören sie bei der Inventur?",
+    o:[["Fertige Erzeugnisse",1,""],["Forderungen aLL",0,"Eine Forderung entsteht erst, wenn der Kunde die Ware erhalten hat. Die E-Bikes stehen noch bei uns."],["Unfertige Erzeugnisse",0,"An den E-Bikes wird nicht mehr gearbeitet. Sie sind fertig."],["Fuhrpark",0,"Die E-Bikes sind unsere Produkte zum Verkaufen, keine Firmenfahrzeuge."]],
+    h1:"Wo stehen die E-Bikes am Tag der Inventur?", h2:"Die E-Bikes sind fertig, aber noch nicht beim Kunden.",
+    erk:"Fertig, aber noch bei uns: Die E-Bikes sind fertige Erzeugnisse."}]},
+ {titel:"Buchhaltung", msg:"In der Buchhaltung geht es um Geld: um Geld, das wir haben, das wir noch bekommen, und um Geld, das wir anderen schulden.",
+  objs:[{ic:"🏦",t:"Kontoauszug der Sparkasse",p:"bank"},{ic:"📤",t:"Offene Rechnung an das Radhaus Meyer",p:"ford"},{ic:"📥",t:"Offene Rechnung der Stahlhandel Ruhr GmbH",p:"verb"},{ic:"📝",t:"Darlehensvertrag mit der Sparkasse",p:"darl"}],
+  fragen:[
+   {f:"Das Radhaus Meyer hat 20 Fahrräder abgeholt und bezahlt in 30 Tagen. Was haben die Fly Bike Werke jetzt?",
+    o:[["Forderungen aLL",1,""],["Verbindlichkeiten aLL",0,"Wer schuldet wem? Nicht wir schulden dem Radhaus Geld, sondern das Radhaus uns."],["Bankguthaben",0,"Das Geld ist noch nicht auf dem Konto. Es kommt erst in 30 Tagen."],["Darlehen",0,"Ein Darlehen ist ein langfristiger Kredit von einer Bank."]],
+    h1:"Wer schuldet hier wem Geld?", h2:"Wir haben verkauft, der Kunde hat noch nicht bezahlt. Das entsteht im Verkauf.",
+    erk:"Der Kunde schuldet uns Geld. Das ist eine Forderung aus Lieferungen und Leistungen. Sie gehört zum Vermögen."},
+   {f:"Die Stahlhandel Ruhr GmbH hat Stahlrohre geliefert. Die Rechnung ist in 30 Tagen fällig. Was haben die Fly Bike Werke jetzt?",
+    o:[["Verbindlichkeiten aLL",1,""],["Forderungen aLL",0,"Wer schuldet wem? Wir müssen den Lieferanten bezahlen. Das ist eine Schuld."],["Darlehen",0,"Ein Darlehen gibt uns eine Bank für lange Zeit. Hier geht es um eine Rechnung für Material aus dem Einkauf."],["Rohstoffe",0,"Die Rohre selbst sind Rohstoffe. Gefragt ist aber nach der offenen Rechnung."]],
+    h1:"Wer schuldet hier wem Geld?", h2:"Wir haben eingekauft und noch nicht bezahlt. Das entsteht im Einkauf.",
+    erk:"Wir schulden dem Lieferanten Geld. Das ist eine Verbindlichkeit aus Lieferungen und Leistungen."},
+   {f:"Die Sparkasse leiht den Fly Bike Werken 250.000 € für eine neue Lagerhalle. Es wird in 10 Jahren zurückgezahlt. Welche Position ist das?",
+    o:[["Darlehen",1,""],["Verbindlichkeiten aLL",0,"Verbindlichkeiten aLL entstehen im Einkauf beim Lieferanten. Hier leiht uns eine Bank Geld für lange Zeit."],["Bankguthaben",0,"Das geliehene Geld landet zwar auf dem Konto. Die Schuld bei der Sparkasse ist aber eine eigene Position."],["Eigenkapital",0,"Eigenkapital kommt von den Eigentümern, nicht von der Bank."]],
+    h1:"Von wem kommt das Geld und wie lange behalten wir es?", h2:"Ein langfristiger Kredit von einer Bank hat einen eigenen Namen.",
+    erk:"Ein langfristiger Kredit von der Bank ist ein Darlehen. Es gehört zu den Schulden."}]},
+ {titel:"Die große Ordnung", msg:"Zum Schluss bringen wir Ordnung hinein. Mit diesen Begriffen wird aus allen Positionen eine Bilanz. Schau rechts in die Bilanz: Jetzt füllen sich auch die Überschriften.",
+  objs:[{ic:"⚓",t:"Anlagevermögen",p:"av"},{ic:"🔄",t:"Umlaufvermögen",p:"uv"},{ic:"💼",t:"Eigenkapital",p:"ek"},{ic:"🧾",t:"Schulden (Fremdkapital)",p:"fk"},{ic:"⚖️",t:"Bilanz",p:"bilanz"}],
+  fragen:[
+   {typ:"zahl", f:"Die Fly Bike Werke haben ein Vermögen von 850.000 €. Die Schulden: Darlehen 300.000 € und Verbindlichkeiten aLL 120.000 €. Berechne das Eigenkapital.",
+    l:430000, diag:{730000:"Du hast nur die Verbindlichkeiten abgezogen. Auch das Darlehen ist eine Schuld.",550000:"Du hast nur das Darlehen abgezogen. Auch die Verbindlichkeiten sind Schulden.",1270000:"Du hast die Schulden addiert. Sie müssen vom Vermögen abgezogen werden.",420000:"Das ist die Summe der Schulden. Gesucht ist das Eigenkapital."},
+    h1:"Formel: Eigenkapital = Vermögen − Schulden. Zu den Schulden gehören Darlehen und Verbindlichkeiten.", h2:"Rechne: 850.000 € − (300.000 € + 120.000 €) = ?",
+    erk:"850.000 € − 420.000 € = 430.000 € Eigenkapital."},
+   {f:"Welche Position gehört zum Umlaufvermögen?",
+    o:[["Fertige Erzeugnisse",1,""],["Fuhrpark",0,"Fahrzeuge bleiben mehrere Jahre im Unternehmen. Sie gehören zum Anlagevermögen."],["Betriebs- und Geschäftsausstattung",0,"Die Büroeinrichtung wird viele Jahre genutzt. Sie gehört zum Anlagevermögen."],["Darlehen",0,"Ein Darlehen ist eine Schuld. Es steht auf der Passivseite und gehört nicht zum Vermögen."]],
+    h1:"Umlaufvermögen ist ständig in Bewegung.", h2:"Gesucht ist etwas, das bald verkauft wird.",
+    erk:"Fertige Erzeugnisse sollen bald verkauft werden. Sie gehören zum Umlaufvermögen."},
+   {f:"Warum steht die Kasse auf der Aktivseite ganz unten?",
+    o:[["Die Aktiva sind nach Liquidität geordnet: Bargeld ist am schnellsten verfügbar.",1,""],["Die Positionen sind nach dem Betrag geordnet, der kleinste steht unten.",0,"Die Beträge spielen für die Reihenfolge keine Rolle. Grundstücke stehen oben, auch wenn sie einmal weniger wert wären als die Rohstoffe."],["Die Positionen sind alphabetisch geordnet.",0,"Dann müsste „Bankguthaben“ ganz oben stehen. Das ist nicht so."],["Die Kasse ist die unwichtigste Position.",0,"Ohne Bargeld kann man nichts bar bezahlen. Die Reihenfolge sagt nichts über die Wichtigkeit."]],
+    h1:"Liquidität heißt: Wie schnell ist etwas als Geld verfügbar?", h2:"Oben steht, was am längsten im Unternehmen bleibt (Grundstücke). Unten steht das, was schon Geld ist.",
+    erk:"Die Aktivseite ist nach Liquidität geordnet. Die Kasse ist schon Bargeld und steht deshalb ganz unten."}]}
+];
+
+// ===================== Zustand =====================
+const KEY = "fbw-werksrundgang-v1";
+const speicher = { get(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }, set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} }, del(){ try { localStorage.removeItem(KEY); } catch(e){} } };
+const neuerStand = () => ({v:1, ent:{}, fertig:[], pkt:{}, protokoll:[]});
+let S = speicher.get(); if (!S || S.v!==1) S = neuerStand();
+let V = {typ:"start"}; let aktivTab = "bilanz"; let zuletztNeu = null;
+const save = () => speicher.set(S);
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => n.toLocaleString("de-DE",{minimumFractionDigits:0, maximumFractionDigits:2});
+const mobil = () => window.matchMedia("(max-width:1000px)").matches;
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.setAttribute("role","status"); d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),2400); }
+function parseZahl(s){ s=String(s).replace(/[€\s]/g,"").replace(/eur(o)?/i,""); if(!s) return NaN;
+  if (s.includes(",")) s=s.replace(/\./g,"").replace(",",".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,"");
+  return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
+
+const entdecktePos = () => { const set = new Set(); STATIONEN.forEach((st,si)=>st.objs.forEach((o,oi)=>{ if (o.p && S.ent[si+"-"+oi]) set.add(o.p); })); return set; };
+const stationEntdeckt = si => STATIONEN[si].objs.every((o,oi)=>S.ent[si+"-"+oi]);
+const freigeschaltet = si => si===0 || S.fertig.includes(si-1);
+const punkteSumme = () => Object.values(S.pkt).reduce((a,b)=>a+b,0);
+const maxPunkte = STATIONEN.reduce((a,s)=>a+s.fragen.length*3,0);
+
+// ===================== Kopf =====================
+function renderKopf(){
+  const akt = V.typ==="station"||V.typ==="check"||V.typ==="geschafft" ? V.s : -1;
+  $("#pfad").innerHTML = STATIONEN.map((st,i)=>`<li class="${S.fertig.includes(i)?"fertig":""} ${i===akt?"aktiv":""}"><button type="button" data-st="${i}" ${freigeschaltet(i)?"":"disabled"} aria-label="Station ${i+1}: ${esc(st.titel)}" title="${esc(st.titel)}">${i+1}</button></li>`).join("")
+    + `<li class="${S.fertig.length===STATIONEN.length?"fertig":""} ${V.typ==="ende"?"aktiv":""}"><button type="button" data-st="ende" ${S.fertig.length===STATIONEN.length?"":"disabled"} aria-label="Auswertung" title="Auswertung">🏁</button></li>`;
+  $("#pfad").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if (b.dataset.st==="ende") zeigeEnde(); else zeigeStation(+b.dataset.st); });
+  const n = entdecktePos().size;
+  $("#entdecktWert").textContent = n + "/" + ALLE.length;
+  $("#punkte").textContent = punkteSumme();
+}
+
+// ===================== Start =====================
+function zeigeStart(){
+  V = {typ:"start"};
+  const begonnen = Object.keys(S.ent).length>0;
+  const weiter = STATIONEN.findIndex((_,i)=>!S.fertig.includes(i));
+  $("#aufgabe").innerHTML = `
+    <p class="kicker">Lernen · Bilanzpositionen</p>
+    <h2>Werksrundgang Inventur</h2>
+    <div class="nachricht"><div class="avatar" aria-hidden="true">FB</div><div>
+      <p class="absender">Frau Berger · Rechnungswesen</p>
+      <p>Am 31. Dezember ist Inventur bei den Fly Bike Werken. Bei der <b>Inventur</b> erfassen wir alle Vermögenswerte und alle Schulden des Unternehmens und fassen sie zu Bereichen zusammen. Daraus entsteht später die <b>Bilanz</b>.</p>
+      <p>Komm mit auf einen Rundgang durch unser Werk. Ich zeige dir, was zu welchem Bereich gehört.</p></div></div>
+    <h3>So funktioniert der Rundgang</h3>
+    <ul class="liste">
+      <li>Es gibt <b>6 Stationen</b>. Tippe in jeder Station alle Gegenstände an und lies die Lernkarte.</li>
+      <li>Jeder neue Begriff wandert in die <b>Bilanz</b> ${mobil()?"(Knopf „Bilanz &amp; Lernkarten“ unten rechts)":"(rechts)"}. So siehst du, wo er hingehört.</li>
+      <li>Danach prüfst du dich im <b>Selbstcheck</b>. Bei einem Fehler bekommst du einen Hinweis. Für jede Frage gibt es bis zu 3 Punkte.</li>
+      <li>Dein Fortschritt wird nur auf diesem Gerät gespeichert. Du kannst jederzeit weitermachen.</li>
+    </ul>
+    <div class="aktionen">
+      <button type="button" class="primaer" id="los">${begonnen ? (weiter<0 ? "Zur Auswertung" : "Rundgang fortsetzen (Station "+(weiter+1)+")") : "Rundgang starten"}</button>
+      ${begonnen ? `<button type="button" class="leise" id="reset">Rundgang neu beginnen</button>` : ""}
+    </div>`;
+  $("#los").onclick = ()=> weiter<0 && begonnen ? zeigeEnde() : zeigeStation(begonnen ? weiter : 0);
+  const r = $("#reset"); if (r) resetKnopf(r);
+  renderKopf(); renderMappe();
+}
+function resetKnopf(b){
+  let scharf = false;
+  b.onclick = ()=>{ if (!scharf){ scharf = true; b.textContent = "Wirklich alles löschen? Dann hier noch einmal tippen."; b.style.color="var(--bad)"; return; }
+    S = neuerStand(); save(); zeigeStart(); toast("Der Rundgang beginnt von vorn."); };
+}
+
+// ===================== Station =====================
+function zeigeStation(si, sel){
+  if (!freigeschaltet(si)) return;
+  V = {typ:"station", s:si, sel: sel ?? null};
+  const st = STATIONEN[si];
+  const n = st.objs.filter((_,oi)=>S.ent[si+"-"+oi]).length;
+  let karte = "";
+  if (V.sel!==null){
+    const o = st.objs[V.sel];
+    if (o.falle) karte = `<div class="lernkarte falle" id="lk"><h3><span aria-hidden="true">${o.ic}</span>${esc(o.falle.titel)}</h3><p class="hier">Gefunden: ${esc(o.t)}</p><p>${esc(o.falle.text)}</p><div class="merk"><b>Merke:</b> ${esc(o.falle.merk)}</div></div>`;
+    else karte = lernkarteHTML(o.p, o.t);
+  }
+  const fertig = S.fertig.includes(si);
+  $("#aufgabe").innerHTML = `
+    <div class="kopfzeile"><p class="kicker">Station ${si+1} von ${STATIONEN.length} · ${esc(st.titel)}</p>${fertig?'<span class="pill">✓ erledigt</span>':""}</div>
+    <div class="nachricht"><div class="avatar" aria-hidden="true">FB</div><div><p class="absender">Frau Berger · Rechnungswesen</p><p>${esc(st.msg)}</p></div></div>
+    <div class="objekte">${st.objs.map((o,oi)=>`<button type="button" class="obj ${S.ent[si+"-"+oi]?"ent":""} ${V.sel===oi?"gewaehlt":""}" data-o="${oi}" aria-pressed="${V.sel===oi}"><span class="ic" aria-hidden="true">${o.ic}</span><span>${esc(o.t)}</span></button>`).join("")}</div>
+    ${karte}
+    <div class="fortschritt"><span class="klein">${n} von ${st.objs.length} angeschaut</span><div class="balken" aria-hidden="true"><i style="width:${Math.round(n/st.objs.length*100)}%"></i></div></div>
+    <div class="aktionen">
+      ${fertig ? (si<STATIONEN.length-1 ? `<button type="button" class="primaer" id="next">Weiter zu Station ${si+2}</button>` : `<button type="button" class="primaer" id="next">Zur Auswertung</button>`) + `<button type="button" class="leise" id="check">Selbstcheck wiederholen</button>`
+      : `<button type="button" class="primaer" id="check" ${n<st.objs.length?"disabled":""}>Selbstcheck starten</button>${n<st.objs.length?`<span class="klein">Schau dir zuerst alle Gegenstände an.</span>`:""}`}
+    </div>`;
+  $("#aufgabe").querySelectorAll(".obj").forEach(b=>b.onclick=()=>waehleObjekt(si,+b.dataset.o));
+  $("#check").onclick = ()=> starteCheck(si);
+  const nx = $("#next"); if (nx) nx.onclick = ()=> si<STATIONEN.length-1 ? zeigeStation(si+1) : zeigeEnde();
+  renderKopf(); renderMappe();
+}
+function waehleObjekt(si, oi){
+  const key = si+"-"+oi, o = STATIONEN[si].objs[oi];
+  const vorher = entdecktePos();
+  if (!S.ent[key]){ S.ent[key] = true; save(); }
+  if (o.p && !vorher.has(o.p)){ zuletztNeu = o.p; aktivTab = "bilanz"; toast(P[o.p].kurz + " steht jetzt in der Bilanz."); }
+  zeigeStation(si, oi);
+  const lk = $("#lk"); if (lk && mobil()) lk.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function lernkarteHTML(id, hier){
+  const p = P[id];
+  return `<div class="lernkarte" id="lk"><h3><span aria-hidden="true">${p.ic}</span>${esc(p.name)}${p.ab && p.ab!==p.name?" ("+p.ab+")":""}</h3>
+    ${hier && hier!==p.name ? `<p class="hier">Gefunden: ${esc(hier)}</p>` : ""}
+    <div class="chips">${GR_TEXT[p.gr].map(([c,t])=>`<span class="chip ${c}">${t}</span>`).join("")}</div>
+    <div class="lk-abschnitt"><b>Was ist das?</b>${esc(p.erkl)}</div>
+    <div class="lk-abschnitt"><b>${p.gr==="O"||id==="ek"?"Beispiel":"Bei den Fly Bike Werken"}</b>${esc(p.bsp)}</div>
+    <div class="merk"><b>Merke:</b> ${esc(p.merk)}</div></div>`;
+}
+
+// ===================== Selbstcheck =====================
+function starteCheck(si){ V = {typ:"check", s:si, q:0, fails:0, versucht:[], fertig:false, geloest:false}; renderCheck(); }
+function renderCheck(){
+  const st = STATIONEN[V.s], q = st.fragen[V.q];
+  const punkteMoeglich = V.geloest ? (S.pkt[V.s+"-"+V.q] ?? 0) : Math.max(0,3-V.fails);
+  let feld;
+  if (q.typ==="zahl") feld = `<div class="zahl"><label class="klein" for="z">Eigenkapital</label><input id="z" inputmode="decimal" autocomplete="off" ${V.geloest?"disabled":""} value="${V.wert??""}" class="${V.geloest?"ok":(V.fails?"fehler":"")}"><span>€</span></div>
+     ${V.geloest?"":`<div class="aktionen"><button type="button" class="primaer" id="pruef">Antwort prüfen</button></div>`}`;
+  else feld = `<div class="optionen">${q.o.map(([t,ok],i)=>`<button type="button" class="option ${V.versucht.includes(i)?"versucht":""} ${V.geloest&&ok?"korrekt":""}" data-i="${i}" ${V.geloest||V.versucht.includes(i)?"disabled":""}>${esc(t)}</button>`).join("")}</div>`;
+  $("#aufgabe").innerHTML = `
+    <div class="kopfzeile"><p class="kicker">Station ${V.s+1} · Selbstcheck · Frage ${V.q+1} von ${st.fragen.length}</p><span class="pill">${esc(st.titel)}</span></div>
+    <p class="frage">${esc(q.f)}</p>
+    ${feld}
+    <div class="versuche"><span>Punkte für diese Frage:</span><span class="punkte-dots" aria-label="${punkteMoeglich} von 3 Punkten">${[0,1,2].map(i=>`<i class="${i<punkteMoeglich?"":"weg"}"></i>`).join("")}</span></div>
+    <div id="rueck">${V.rueck||""}</div>
+    ${V.geloest ? `<div class="aktionen"><button type="button" class="primaer" id="weiter">${V.q<st.fragen.length-1?"Nächste Frage":"Station abschließen"}</button></div>` : ""}`;
+  if (q.typ==="zahl"){
+    const inp = $("#z"); if (!V.geloest){ inp.focus(); inp.addEventListener("keydown", e=>{ if (e.key==="Enter") pruefeZahl(); }); $("#pruef").onclick = pruefeZahl; }
+  } else $("#aufgabe").querySelectorAll(".option:not(:disabled)").forEach(b=>b.onclick=()=>waehleOption(+b.dataset.i));
+  const w = $("#weiter"); if (w){ w.onclick = naechsteFrage; w.focus(); }
+  renderKopf();
+}
+function hinweisBox(q, diag){
+  if (V.fails>=3) return `<div class="box loesung"><p class="label">Lösung</p>${diag?`<p class="diag">${esc(diag)}</p>`:""}<p>${esc(q.erk)}</p></div>`;
+  return `<div class="box hinweis ${V.fails===2?"stark":""}"><p class="label">${V.fails===1?"Hinweis":"Zweiter Hinweis"}</p>${diag?`<p class="diag">${esc(diag)}</p>`:""}<p>${esc(V.fails===1?q.h1:q.h2)}</p></div>`;
+}
+function waehleOption(i){
+  const q = STATIONEN[V.s].fragen[V.q], [t,ok,diag] = q.o[i];
+  if (ok){ return loese(3-V.fails, `<div class="box ok"><p class="label">Richtig!</p><p>${esc(q.erk)}</p></div>`, t); }
+  V.fails++; V.versucht.push(i);
+  if (V.fails>=3) return loese(0, hinweisBox(q, diag), "Lösung angezeigt");
+  V.rueck = hinweisBox(q, diag); renderCheck();
+}
+function pruefeZahl(){
+  const q = STATIONEN[V.s].fragen[V.q], inp = $("#z"), v = parseZahl(inp.value);
+  V.wert = inp.value;
+  if (isNaN(v)){ V.rueck = `<div class="box info"><p>Bitte gib eine Zahl ein, z. B. 125.000.</p></div>`; renderCheck(); return; }
+  if (Math.abs(v-q.l)<0.01) return loese(3-V.fails, `<div class="box ok"><p class="label">Richtig!</p><p>${esc(q.erk)}</p></div>`, fmt(v)+" €");
+  V.fails++;
+  const diag = q.diag[Math.round(v)] || "";
+  if (V.fails>=3){ V.wert = fmt(q.l); return loese(0, hinweisBox(q, diag), "Lösung angezeigt"); }
+  V.rueck = hinweisBox(q, diag); renderCheck();
+}
+function loese(pkt, html, antwort){
+  pkt = Math.max(0,pkt);
+  const key = V.s+"-"+V.q;
+  if (!(key in S.pkt) || !S.fertig.includes(V.s)) S.pkt[key] = pkt;
+  S.protokoll = S.protokoll.filter(x=>x.k!==key); S.protokoll.push({k:key, f:STATIONEN[V.s].fragen[V.q].f, p:S.pkt[key], v:V.fails});
+  save(); V.geloest = true; V.rueck = html; renderCheck();
+}
+function naechsteFrage(){
+  const st = STATIONEN[V.s];
+  if (V.q < st.fragen.length-1){ V = {typ:"check", s:V.s, q:V.q+1, fails:0, versucht:[], geloest:false}; renderCheck(); return; }
+  if (!S.fertig.includes(V.s)){ S.fertig.push(V.s); save(); }
+  const si = V.s; V = {typ:"geschafft", s:si};
+  const p = st.fragen.reduce((a,_,qi)=>a+(S.pkt[si+"-"+qi]||0),0);
+  $("#aufgabe").innerHTML = `<p class="kicker">Station ${si+1} · ${esc(st.titel)}</p>
+    <div class="box ok"><p class="label">Station geschafft!</p><p>Du hast im Selbstcheck <b>${p} von ${st.fragen.length*3} Punkten</b> erreicht.</p></div>
+    <div class="nachricht"><div class="avatar" aria-hidden="true">FB</div><div><p class="absender">Frau Berger · Rechnungswesen</p><p>${si<STATIONEN.length-1 ? "Gut gemacht! Schau ruhig noch einmal in die Bilanz, bevor wir weitergehen." : "Super, du kennst jetzt alle Positionen der Bilanz! Schau dir deine Auswertung an."}</p></div></div>
+    <div class="aktionen"><button type="button" class="primaer" id="next">${si<STATIONEN.length-1?"Weiter zu Station "+(si+2)+": "+esc(STATIONEN[si+1].titel):"Zur Auswertung"}</button><button type="button" class="leise" id="zur">Station noch einmal ansehen</button></div>`;
+  $("#next").onclick = ()=> si<STATIONEN.length-1 ? zeigeStation(si+1) : zeigeEnde();
+  $("#zur").onclick = ()=> zeigeStation(si);
+  $("#next").focus();
+  renderKopf(); renderMappe();
+}
+
+// ===================== Auswertung =====================
+function zeigeEnde(){
+  if (S.fertig.length<STATIONEN.length) return;
+  V = {typ:"ende"};
+  const p = punkteSumme(), q = p/maxPunkte;
+  const stufe = q>=.9 ? "Ausgezeichnet – du kennst dich in der Bilanz richtig gut aus." : q>=.7 ? "Gut gemacht – nur noch wenige Unsicherheiten." : q>=.5 ? "Ordentlich – wiederhole die Lernkarten zu deinen Fehlern." : "Schau dir die Lernkarten noch einmal in Ruhe an und starte dann den Rundgang neu.";
+  const fehler = S.protokoll.filter(x=>x.p<3);
+  $("#aufgabe").innerHTML = `<p class="kicker">Auswertung</p><h2>Rundgang abgeschlossen</h2>
+    <p class="gross">${p} <span>von ${maxPunkte} Punkten</span></p><p><b>${stufe}</b></p>
+    <table class="ergebnis"><thead><tr><th>Station</th><th class="r">Punkte</th></tr></thead><tbody>
+    ${STATIONEN.map((st,si)=>`<tr><td>${si+1}. ${esc(st.titel)}</td><td class="r">${st.fragen.reduce((a,_,qi)=>a+(S.pkt[si+"-"+qi]||0),0)} / ${st.fragen.length*3}</td></tr>`).join("")}</tbody></table>
+    ${fehler.length ? `<h3>Das solltest du wiederholen</h3><ul class="liste">${fehler.map(x=>`<li>${esc(x.f)} <span class="klein">(${x.p} Punkte)</span></li>`).join("")}</ul>` : `<div class="box ok"><p>Alle Fragen beim ersten Versuch richtig. Stark!</p></div>`}
+    <div class="box info"><p class="label">Weiter geht’s</p><p>Jetzt kannst du dein Wissen im Lernspiel „Inventurtag bei Fly Bike“ üben.</p></div>
+    <div class="aktionen"><a class="primaer" style="text-decoration:none;display:inline-flex;align-items:center" href="inventurtag.html">Zum Inventurtag (Üben)</a><button type="button" class="zweit" id="karten">Lernkarten wiederholen</button><button type="button" class="leise" id="reset">Rundgang neu beginnen</button></div>`;
+  $("#karten").onclick = ()=>{ aktivTab="karten"; renderMappe(); oeffneMappe(); };
+  resetKnopf($("#reset"));
+  renderKopf(); renderMappe();
+}
+
+// ===================== Mappe: Bilanz und Lernkarten =====================
+function renderMappe(){
+  const ent = entdecktePos();
+  $("#tabs").innerHTML = [["bilanz","Bilanz"],["karten","Lernkarten ("+ent.size+")"]].map(([id,t])=>`<button type="button" role="tab" aria-selected="${aktivTab===id}" data-t="${id}">${t}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{ aktivTab=b.dataset.t; renderMappe(); });
+  let html;
+  if (aktivTab==="bilanz"){
+    const pos = id => ent.has(id) ? `<div class="pos ${zuletztNeu===id?"neu":""}">${esc(P[id].kurz)}</div>` : `<div class="pos offen" aria-label="noch nicht entdeckt">? ? ?</div>`;
+    const gr = (id, cls) => `<div class="gr ${cls||""}">${ent.has(id) ? esc(P[id].kurz) : "? ? ?"}</div>`;
+    html = `<p class="kicker">Deine Bilanz wächst mit</p>
+      <p class="bilanz-titel">${ent.has("bilanz")?"Bilanz der Fly Bike Werke GmbH zum 31.12.":"? ? ? der Fly Bike Werke GmbH"}</p>
+      <div class="bilanz">
+        <div><div class="seite">Aktiva</div>${gr("av")}${AV.map(pos).join("")}${gr("uv")}${UV.map(pos).join("")}</div>
+        <div><div class="seite">Passiva</div>${ent.has("ek") ? `<div class="gr P">Eigenkapital</div>` : `<div class="gr P">? ? ?</div>`}${pos("ek")}${gr("fk","P")}${FK.map(pos).join("")}</div>
+      </div>
+      <div class="bilanz-fuss"><div>Summe Vermögen</div><div>Summe Kapital</div></div>
+      <p class="klein">${ent.size<ALLE.length ? `Noch ${ALLE.length-ent.size} Begriffe zu entdecken. Jeder neue Begriff erscheint hier an seinem Platz.` : "Alle Begriffe entdeckt. Aktiva = Passiva: Vermögen = Eigenkapital + Schulden."}</p>`;
+    zuletztNeu = null;
+  } else {
+    const liste = ALLE.filter(id=>ent.has(id));
+    html = `<p class="kicker">Lernkarten</p><p class="klein">Tippe eine Karte an, um sie umzudrehen. Überlege vorher, was auf der Rückseite steht.</p>
+      ${liste.length ? `<div class="aktionen" style="margin:.4rem 0 .8rem"><button type="button" class="zweit" id="mischen">Karten mischen</button></div><div class="karten" id="kartenListe">${kartenHTML(liste)}</div>` : `<p class="klein">Hier erscheinen die Begriffe, die du auf dem Rundgang entdeckst.</p>`}`;
+  }
+  $("#mappeInhalt").innerHTML = html;
+  $("#mappeInhalt").querySelectorAll(".dreh").forEach(b=>b.onclick=()=>b.classList.toggle("um"));
+  const m = $("#mischen"); if (m) m.onclick = ()=>{ const l = ALLE.filter(id=>ent.has(id)); for (let i=l.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [l[i],l[j]]=[l[j],l[i]]; } $("#kartenListe").innerHTML = kartenHTML(l); $("#mappeInhalt").querySelectorAll(".dreh").forEach(b=>b.onclick=()=>b.classList.toggle("um")); };
+}
+function kartenHTML(liste){
+  return liste.map(id=>{ const p=P[id]; return `<button type="button" class="dreh"><span class="vorne"><span class="ic" aria-hidden="true">${p.ic}</span>${esc(p.name)}<small>Antippen zum Umdrehen</small></span><span class="hinten">${esc(p.erkl)}<small>${GR_TEXT[p.gr].map(x=>x[1]).join(" · ")}</small></span></button>`; }).join("");
+}
+function oeffneMappe(){ if (!mobil()) return; $("#mappe").classList.add("offen"); $("#schleier").classList.add("offen"); $("#mappeZu").focus(); }
+function schliesseMappe(){ $("#mappe").classList.remove("offen"); $("#schleier").classList.remove("offen"); }
+$("#mappeBtn").onclick = ()=>{ renderMappe(); oeffneMappe(); };
+$("#mappeZu").onclick = schliesseMappe;
+$("#schleier").onclick = schliesseMappe;
+document.addEventListener("keydown", e=>{ if (e.key==="Escape") schliesseMappe(); });
+
+window.__lf = { get S(){return S;}, get V(){return V;}, STATIONEN };
+zeigeStart();
+})();
+</script>
+</body>
+</html>
