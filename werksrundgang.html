@@ -380,9 +380,12 @@ const STATIONEN = [
 const KEY = "fbw-werksrundgang-v1";
 const speicher = { get(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch(e){ return null; } }, set(v){ try { localStorage.setItem(KEY, JSON.stringify(v)); } catch(e){} }, del(){ try { localStorage.removeItem(KEY); } catch(e){} } };
 const neuerStand = () => ({v:1, ent:{}, fertig:[], pkt:{}, protokoll:[]});
-let S = speicher.get(); if (!S || S.v!==1) S = neuerStand();
+// Bei jedem Aufruf beginnt der Rundgang von vorn: alte Stände werden gelöscht, nichts wird gespeichert.
+speicher.del();
+window.addEventListener("pageshow", e=>{ if (e.persisted) location.reload(); });
+let S = neuerStand();
 let V = {typ:"start"}; let aktivTab = "bilanz"; let zuletztNeu = null;
-const save = () => speicher.set(S);
+const save = () => {};
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -428,7 +431,7 @@ function zeigeStart(){
       <li>Es gibt <b>6 Stationen</b>. Tippe in jeder Station alle Gegenstände an und lies die Lernkarte.</li>
       <li>Jeder neue Begriff wandert in die <b>Bilanz</b> ${mobil()?"(Knopf „Bilanz &amp; Lernkarten“ unten rechts)":"(rechts)"}. So siehst du, wo er hingehört.</li>
       <li>Danach prüfst du dich im <b>Selbstcheck</b>. Bei einem Fehler bekommst du einen Hinweis. Für jede Frage gibt es bis zu 3 Punkte.</li>
-      <li>Dein Fortschritt wird nur auf diesem Gerät gespeichert. Du kannst jederzeit weitermachen.</li>
+      <li>Wenn du die Seite neu aufrufst, beginnt der Rundgang wieder von vorn.</li>
     </ul>
     <div class="aktionen">
       <button type="button" class="primaer" id="los">${begonnen ? (weiter<0 ? "Zur Auswertung" : "Rundgang fortsetzen (Station "+(weiter+1)+")") : "Rundgang starten"}</button>
@@ -595,15 +598,33 @@ function renderMappe(){
     zuletztNeu = null;
   } else {
     const liste = ALLE.filter(id=>ent.has(id));
-    html = `<p class="kicker">Lernkarten</p><p class="klein">Tippe eine Karte an, um sie umzudrehen. Überlege vorher, was auf der Rückseite steht.</p>
+    html = `<p class="kicker">Lernkarten</p><p class="klein">Auf der Vorderseite steht, was du im Werk gefunden hast. Überlege, welche Bilanzposition dahintersteckt, und tippe die Karte dann zum Umdrehen an.</p>
       ${liste.length ? `<div class="aktionen" style="margin:.4rem 0 .8rem"><button type="button" class="zweit" id="mischen">Karten mischen</button></div><div class="karten" id="kartenListe">${kartenHTML(liste)}</div>` : `<p class="klein">Hier erscheinen die Begriffe, die du auf dem Rundgang entdeckst.</p>`}`;
   }
   $("#mappeInhalt").innerHTML = html;
   $("#mappeInhalt").querySelectorAll(".dreh").forEach(b=>b.onclick=()=>b.classList.toggle("um"));
   const m = $("#mischen"); if (m) m.onclick = ()=>{ const l = ALLE.filter(id=>ent.has(id)); for (let i=l.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [l[i],l[j]]=[l[j],l[i]]; } $("#kartenListe").innerHTML = kartenHTML(l); $("#mappeInhalt").querySelectorAll(".dreh").forEach(b=>b.onclick=()=>b.classList.toggle("um")); };
 }
+// Vorderseite der Lernkarte: der Gegenstand bzw. Vorgang im Unternehmen; Rückseite: die Bilanzposition.
+// Ausnahme: Oberbegriffe (Bilanz, AV, UV, Eigenkapital, Schulden) und Verbindlichkeiten aLL zeigen vorn den Begriff.
+const KARTE_VORN = {
+  gug:"Werkshalle, Lagerhalle und Verwaltungsgebäude mit dem Boden, auf dem sie stehen",
+  fuhrpark:"Der Lkw für die Auslieferung und der Pkw des Außendienstes",
+  bga:"PCs, Schreibtische, Bürostühle und Aktenschränke in der Verwaltung",
+  roh:"Rohre und Bleche aus Stahl und Aluminium für die Fahrradrahmen",
+  hilf:"Lack, Grundierung, Schrauben und Kleinteile für das Fahrrad",
+  betr:"Heizöl im Tank und Schmieröl für die Maschinen",
+  unf:"Geschweißte Rahmen, die noch lackiert werden müssen, und halb montierte E-Bikes am Montageband",
+  fert:"Verpackte Trekkingräder im Lager, die noch nicht verkauft sind",
+  ford:"Das Radhaus Meyer hat 20 Fahrräder abgeholt und bezahlt erst in 30 Tagen.",
+  bank:"Der Kontostand bei der Sparkasse laut Kontoauszug",
+  kasse:"Scheine und Münzen für kleine Barzahlungen, z. B. für Briefmarken",
+  darl:"Die Sparkasse leiht uns 300.000 € für die neue Lagerhalle. Zurückgezahlt wird in 10 Jahren."
+};
 function kartenHTML(liste){
-  return liste.map(id=>{ const p=P[id]; return `<button type="button" class="dreh"><span class="vorne"><span class="ic" aria-hidden="true">${p.ic}</span>${esc(p.name)}<small>Antippen zum Umdrehen</small></span><span class="hinten">${esc(p.erkl)}<small>${GR_TEXT[p.gr].map(x=>x[1]).join(" · ")}</small></span></button>`; }).join("");
+  return liste.map(id=>{ const p=P[id], einord = GR_TEXT[p.gr].map(x=>x[1]).join(" · ");
+    if (KARTE_VORN[id]) return `<button type="button" class="dreh"><span class="vorne"><span class="ic" aria-hidden="true">❓</span>${esc(KARTE_VORN[id])}<small>Welche Bilanzposition ist das? Antippen zum Umdrehen</small></span><span class="hinten"><b>${p.ic} ${esc(p.name)}</b><br>${esc(p.merk)}<small>${einord}</small></span></button>`;
+    return `<button type="button" class="dreh"><span class="vorne"><span class="ic" aria-hidden="true">${p.ic}</span>${esc(p.name)}<small>Antippen zum Umdrehen</small></span><span class="hinten">${esc(p.erkl)}<small>${einord}</small></span></button>`; }).join("");
 }
 function oeffneMappe(){ if (!mobil()) return; $("#mappe").classList.add("offen"); $("#schleier").classList.add("offen"); $("#mappeZu").focus(); }
 function schliesseMappe(){ $("#mappe").classList.remove("offen"); $("#schleier").classList.remove("offen"); }

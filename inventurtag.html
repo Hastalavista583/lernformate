@@ -413,7 +413,10 @@ function parseZahl(s){ s=String(s).replace(/[€\s]/g,"").replace(/eur(o)?/i,"")
   if (s.includes(",")) s=s.replace(/\./g,"").replace(",",".");
   else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,"");
   return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN; }
-const speicher = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+// Es wird nichts gespeichert. Eine Bestleistung aus einer älteren Version wird gelöscht.
+try { localStorage.removeItem("fbw-inventurtag-highscore"); } catch(e){}
+// Kommt die Seite aus dem Zurück-Speicher des Browsers, neu laden, damit alles zurückgesetzt ist.
+window.addEventListener("pageshow", e=>{ if (e.persisted) location.reload(); });
 
 const RUNDEN = {
   1:{titel:"Erfassen", lang:"Runde 1: Erfassen", anz:10, text:"Bei der Inventur wird alles gezählt. Ordne jeden Gegenstand der richtigen Position zu.", info:"10 Gegenstände zuordnen"},
@@ -439,8 +442,7 @@ window.addEventListener("hashchange", ()=>{ const m = location.hash.match(/^#fal
 // ===================== Start =====================
 function zeigeStart(){
   G = null;
-  const hs = speicher.get("fbw-inventurtag-highscore");
-  $("#aufgabe").innerHTML = `
+ $("#aufgabe").innerHTML = `
     <p class="kicker">Üben · Bilanzpositionen</p>
     <h2>Inventurtag bei Fly Bike</h2>
     <div class="nachricht"><div class="avatar" aria-hidden="true">FB</div><div>
@@ -451,7 +453,7 @@ function zeigeStart(){
       <li>Je Aufgabe gibt es 3, 2, 1 oder 0 Punkte. Richtige Antworten hintereinander bringen dir eine Serie ★.</li>
       <li>Jedes Mal entsteht ein neuer Fall. Die Fall-Nummer steht oben rechts.</li>
     </ul>
-    ${hs ? `<p class="klein">Deine Bestleistung auf diesem Gerät (alle Runden): <b>${esc(hs)} von 87 Punkten</b></p>` : ""}
+    <p class="klein">Deine Ergebnisse werden nicht gespeichert. Wenn du die Seite neu aufrufst, beginnst du wieder bei 0 Punkten.</p>
     <div class="aktionen"><button type="button" class="primaer" id="alle">Alle Runden spielen (ca. 25 Min.)</button></div>
     <h3>Oder nur eine Runde üben</h3>
     <div class="runden">${[1,2,3,4].map(k=>`<button type="button" class="runde" data-r="${k}"><b>${RUNDEN[k].lang}</b><span>${RUNDEN[k].info}</span></button>`).join("")}</div>
@@ -727,13 +729,11 @@ function zeigeEnde(){
   G.ende = true;
   const ges = sum(G.modus.map(k=>G.pkt[k])), max = sum(G.modus.map(k=>MAX[k])), q = ges/max;
   const stufe = q>=.9 ? "Inventur-Profi! Du kennst alle Positionen sicher." : q>=.75 ? "Gut gemacht! Nur wenige Unsicherheiten." : q>=.5 ? "Solide Grundlage. Wiederhole die Positionen, bei denen du Fehler gemacht hast." : "Lerne die Positionen noch einmal mit dem Werksrundgang und versuche es dann erneut.";
-  let neuerRekord = false;
-  if (G.modus.length===4){ const alt = +(speicher.get("fbw-inventurtag-highscore")||0); if (ges>alt){ speicher.set("fbw-inventurtag-highscore", String(ges)); neuerRekord = alt>0; } }
-  const fehler = G.protokoll.filter(x=>x.p<3);
+ const fehler = G.protokoll.filter(x=>x.p<3);
   $("#aufgabe").innerHTML = `<div class="kopfzeile"><p class="kicker">Auswertung · Fall ${F.seed}</p><span class="pill">Zum Abfotografieren</span></div>
     <h2>Inventurtag abgeschlossen</h2>
     <p class="gross">${ges} <span>von ${max} Punkten</span></p>
-    <p><b>${esc(stufe)}</b>${neuerRekord?" ★ Neue Bestleistung!":""}</p>
+    <p><b>${esc(stufe)}</b></p>
     <p class="klein">Längste Serie: ${G.best} richtige Antworten hintereinander</p>
     <div class="tabelle-wrap"><table class="ergebnis"><thead><tr><th>Runde</th><th class="r">Punkte</th></tr></thead><tbody>
       ${G.modus.map(k=>`<tr><td>${esc(RUNDEN[k].lang)}</td><td class="r">${G.pkt[k]} / ${MAX[k]}</td></tr>`).join("")}
