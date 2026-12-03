@@ -606,7 +606,7 @@ function renderMappe(){
   const m = $("#mischen"); if (m) m.onclick = ()=>{ const l = ALLE.filter(id=>ent.has(id)); for (let i=l.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [l[i],l[j]]=[l[j],l[i]]; } $("#kartenListe").innerHTML = kartenHTML(l); $("#mappeInhalt").querySelectorAll(".dreh").forEach(b=>b.onclick=()=>b.classList.toggle("um")); };
 }
 // Vorderseite der Lernkarte: der Gegenstand bzw. Vorgang im Unternehmen; Rückseite: die Bilanzposition.
-// Ausnahme: Oberbegriffe (Bilanz, AV, UV, Eigenkapital, Schulden) und Verbindlichkeiten aLL zeigen vorn den Begriff.
+// Ausnahme: Oberbegriffe (Bilanz, AV, UV, Eigenkapital, Schulden) zeigen vorn den Begriff.
 const KARTE_VORN = {
   gug:"Werkshalle, Lagerhalle und Verwaltungsgebäude mit dem Boden, auf dem sie stehen",
   fuhrpark:"Der Lkw für die Auslieferung und der Pkw des Außendienstes",
@@ -619,7 +619,8 @@ const KARTE_VORN = {
   ford:"Das Radhaus Meyer hat 20 Fahrräder abgeholt und bezahlt erst in 30 Tagen.",
   bank:"Der Kontostand bei der Sparkasse laut Kontoauszug",
   kasse:"Scheine und Münzen für kleine Barzahlungen, z. B. für Briefmarken",
-  darl:"Die Sparkasse leiht uns 300.000 € für die neue Lagerhalle. Zurückgezahlt wird in 10 Jahren."
+  darl:"Die Sparkasse leiht uns 300.000 € für die neue Lagerhalle. Zurückgezahlt wird in 10 Jahren.",
+  verb:"Die Stahlhandel Ruhr GmbH hat uns Stahlrohre geliefert. Wir bezahlen die Rechnung erst in 30 Tagen."
 };
 function kartenHTML(liste){
   return liste.map(id=>{ const p=P[id], einord = GR_TEXT[p.gr].map(x=>x[1]).join(" · ");
