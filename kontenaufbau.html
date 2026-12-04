@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kontenaufbau</title>
+<style>
+:root{
+  --bg:#f3f8fc; --surface:#ffffff; --ink:#1f3347; --muted:#5b7186; --line:#d5e3ee;
+  --head1:#e2f1fb; --head2:#e6f7ef;
+  --accent:#1670b0; --accent-ink:#ffffff; --accent-soft:#e3f0fa;
+  --teal:#0f8f7a; --sun:#e8a21a; --sun-soft:#fff3d6;
+  --soll:#1c63b8; --soll-bg:#e4eefb; --haben:#b35a00; --haben-bg:#fdeedd;
+  --ok:#1d7f49; --ok-bg:#e2f5e9; --warn:#7f5500; --warn-bg:#fff6db; --warn-strong:#ffe8a8; --bad:#bb3326; --bad-bg:#fdebe8; --info-bg:#edf5fc;
+  --font:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#0f1b26; --surface:#172735; --ink:#e3edf5; --muted:#9db2c5; --line:#2a4257;
+  --head1:#15293a; --head2:#13302a;
+  --accent:#62b6ee; --accent-ink:#06202f; --accent-soft:#1b3448;
+  --teal:#4fd1b5; --sun:#f5c25a; --sun-soft:#3a2f12;
+  --soll:#7db4f5; --soll-bg:#16304d; --haben:#f2a65a; --haben-bg:#3b2714;
+  --ok:#62d19a; --ok-bg:#123222; --warn:#f2c46b; --warn-bg:#302610; --warn-strong:#433410; --bad:#ff958a; --bad-bg:#3b1a16; --info-bg:#1a2e40;
+  color-scheme: dark; }}
+*{box-sizing:border-box}
+html,body{margin:0; max-width:100%; overflow-x:clip}
+body{background:var(--bg); color:var(--ink); font:17px/1.5 var(--font); padding-bottom:40px}
+h1,h2,h3{margin:0; line-height:1.2; text-wrap:balance}
+h2{font-size:1.4rem} h3{font-size:1.12rem}
+p{margin:.5rem 0}
+button{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+[hidden]{display:none !important}
+
+header{background:linear-gradient(100deg,var(--head1),var(--head2)); border-bottom:1px solid var(--line); padding:.7rem clamp(14px,3vw,32px); display:flex; flex-wrap:wrap; gap:.6rem 1.5rem; align-items:center; justify-content:space-between}
+.marke small{display:block; font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700}
+.marke h1{font-size:1.35rem; color:var(--accent)}
+#pfad{list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0}
+#pfad button{min-width:44px; height:44px; border-radius:12px; border:2px solid var(--line); background:var(--surface); color:var(--muted); font-weight:700; padding:0 .6rem; font-size:.9rem}
+#pfad button:not(:disabled){cursor:pointer}
+#pfad button:not(:disabled):hover{border-color:var(--accent)}
+#pfad button:disabled{opacity:.5}
+#pfad li.aktiv button{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
+#pfad li.fertig button{background:var(--teal); border-color:var(--teal); color:#fff}
+.status{display:flex; gap:1.2rem; align-items:center; font-variant-numeric:tabular-nums}
+.status .lbl{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; display:block; font-weight:700}
+.status .wert{font-size:1.15rem; font-weight:700}
+
+main{max-width:1340px; margin:0 auto; padding:clamp(12px,2.5vw,28px)}
+.karte{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:clamp(14px,2.5vw,26px)}
+.aufgabe{display:flex; flex-direction:column; gap:.8rem; border-top:6px solid var(--accent); min-width:0}
+.kicker{font-size:.8rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); font-weight:700; margin:0}
+.kopfzeile{display:flex; justify-content:space-between; align-items:center; gap:.5rem 1rem; flex-wrap:wrap}
+.pill{font-size:.78rem; font-weight:700; padding:.15rem .65rem; border-radius:99px; background:var(--accent-soft); color:var(--accent); white-space:nowrap}
+.frage{font-size:1.08rem; font-weight:600; max-width:70ch; margin:.2rem 0}
+.klein{font-size:.88rem; color:var(--muted)}
+.gv{border:2px solid var(--sun); background:var(--sun-soft); border-radius:12px; padding:.8rem 1rem; font-size:1.1rem; font-weight:600}
+.gv .nr{display:block; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+
+.aktionen{display:flex; align-items:center; gap:.7rem 1rem; flex-wrap:wrap}
+.primaer{background:var(--accent); color:var(--accent-ink); border:0; border-radius:10px; min-height:48px; padding:.6rem 1.3rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center}
+.primaer:hover{filter:brightness(1.08)}
+.primaer:disabled{opacity:.45; cursor:default; filter:none}
+.zweit{background:var(--surface); color:var(--accent); border:2px solid var(--accent); border-radius:10px; min-height:48px; padding:.5rem 1.1rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center}
+.zweit:hover{background:var(--accent-soft)}
+.box{border-radius:10px; padding:.75rem 1rem; border-left:5px solid}
+.box p{margin:.3rem 0}
+.box .label{font-weight:700; margin:0}
+.box.ok{background:var(--ok-bg); border-color:var(--ok)} .box.ok .label{color:var(--ok)}
+.box.hinweis{background:var(--warn-bg); border-color:var(--warn)} .box.hinweis.stark{background:var(--warn-strong)} .box.hinweis .label{color:var(--warn)}
+.box.loesung{background:var(--bad-bg); border-color:var(--bad)} .box.loesung .label{color:var(--bad)}
+.box.info{background:var(--info-bg); border-color:var(--accent)} .box.info .label{color:var(--accent)}
+.box.regel{background:var(--info-bg); border-color:var(--teal)} .box.regel .label{color:var(--teal)}
+.versuche{color:var(--muted); font-size:.9rem}
+
+/* Auswahlknöpfe */
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button,.chip{min-height:44px; padding:.3rem .8rem; border:2px solid var(--line); background:var(--surface); border-radius:10px; cursor:pointer; font-weight:600; line-height:1.2}
+.seg button:hover:not(:disabled),.chip:hover:not(:disabled){border-color:var(--accent)}
+.seg button[aria-pressed="true"],.chip[aria-pressed="true"]{border-color:var(--accent); background:var(--accent-soft); color:var(--accent)}
+.seg button:disabled,.chip:disabled{cursor:default}
+.seg.ok button[aria-pressed="true"],.chip.ok{border-color:var(--ok) !important; background:var(--ok-bg) !important; color:var(--ok) !important}
+.seg.fehler button[aria-pressed="true"],.chip.fehler{border-color:var(--bad) !important; background:var(--bad-bg) !important; color:var(--bad) !important}
+.seg.korrigiert button[aria-pressed="true"],.chip.korrigiert{border-style:dashed !important}
+.seg button.s{color:var(--soll)} .seg button.h{color:var(--haben)}
+
+input.betrag,input.text{font:inherit; font-size:16px; font-variant-numeric:tabular-nums; min-height:44px; padding:.25rem .5rem; border:2px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); width:100%; min-width:0}
+input.betrag{text-align:right}
+input.betrag:focus,input.text:focus{border-color:var(--accent); outline:none}
+input:disabled{background:transparent; border-color:transparent; color:var(--ink); opacity:1; -webkit-text-fill-color:var(--ink)}
+input.gesperrt:disabled{border:2px dashed var(--line); background:repeating-linear-gradient(135deg,transparent 0 6px,var(--accent-soft) 6px 8px)}
+input.ok{border-color:var(--ok) !important; background:var(--ok-bg) !important}
+input.fehler{border-color:var(--bad) !important; background:var(--bad-bg) !important}
+input.korrigiert{border-color:var(--bad) !important; border-style:dashed !important}
+
+/* T-Konto */
+.tkonto{border-collapse:collapse; width:100%; table-layout:fixed; font-variant-numeric:tabular-nums}
+.tkonto caption{caption-side:top; padding:0}
+.tk-kopf{display:grid; grid-template-columns:auto 1fr auto; align-items:end; border-bottom:2px solid var(--ink); padding:0 .2rem .15rem; font-weight:700}
+.tk-kopf .s{color:var(--soll)} .tk-kopf .h{color:var(--haben)} .tk-kopf .n{text-align:center}
+.tkonto td{padding:2px 4px; border-bottom:1px dotted var(--line); height:46px; vertical-align:middle}
+.tkonto td.sl{border-right:2px solid var(--ink)}
+.tkonto td.txt{width:36%}
+.tkonto .fix{display:block; padding:0 .35rem}
+.tkonto .fix.r{text-align:right}
+
+/* Schublade für Unterlagen */
+.layout{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(14px,2.5vw,26px); align-items:start}
+.mappe{position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto}
+.mappe-zu,.fab{display:none}
+@media (max-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .mappe{position:fixed; top:0; right:0; bottom:0; width:min(560px,100%); max-height:none; z-index:60; border-radius:0; transform:translateX(105%); transition:transform .25s; box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+  .mappe.offen{transform:none}
+  .mappe-zu{display:inline-flex; margin-bottom:.6rem}
+  .fab{display:inline-flex; position:fixed; right:14px; bottom:14px; z-index:50; box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .schleier{position:fixed; inset:0; background:rgba(0,0,0,.3); z-index:55}
+  body{padding-bottom:90px}
+}
+@media (max-width:600px){
+  body{font-size:16px}
+  header{padding:.6rem 12px}
+  #pfad{order:3; width:100%}
+  .marke h1{font-size:1.15rem}
+}
+.bilanz{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.95rem}
+.bilanz th{text-align:left; border-bottom:2px solid var(--ink); padding:.2rem .3rem}
+.bilanz th.r,.bilanz td.r{text-align:right}
+.bilanz td{padding:.2rem .3rem; border-bottom:1px dotted var(--line)}
+.bilanz td.mitte{border-right:2px solid var(--ink)}
+.bilanz tr.summe td{border-top:2px solid var(--ink); border-bottom:3px double var(--ink); font-weight:700}
+.bilanz .gruppe{font-weight:700; color:var(--muted); font-size:.85rem}
+.tabwrap{overflow-x:auto}
+.bilanz2{display:grid; grid-template-columns:1fr 1fr}
+.bilanz2 .bilanz:first-child{border-right:2px solid var(--ink)}
+.bilanz2 .bilanz th{text-align:left}
+.bilanz2 .bilanz:last-child th{text-align:right}
+@media (max-width:600px){ .bilanz2{grid-template-columns:1fr; gap:.8rem} .bilanz2 .bilanz:first-child{border-right:0} .bilanz2 .bilanz:last-child th{text-align:left} .bilanz2 tr.leerzeile{display:none} }
+#fehlerbox{position:fixed; left:8px; right:8px; bottom:8px; background:var(--bad-bg); color:var(--bad); border:2px solid var(--bad); border-radius:10px; padding:.6rem .9rem; z-index:99; font-weight:700}
+footer{max-width:1340px; margin:0 auto; padding:0 clamp(12px,2.5vw,28px) 20px; color:var(--muted); font-size:.85rem}
+footer a{color:var(--accent)}
+
+main{max-width:900px}
+.teil{border-top:1px solid var(--line); padding-top:.7rem; display:flex; flex-direction:column; gap:.5rem}
+.schritte{display:flex; flex-direction:column; gap:.9rem}
+.tk-gross{max-width:520px; width:100%}
+.tk-feld{display:grid; grid-template-columns:1fr 1fr}
+.slot{min-height:56px; border:0; border-bottom:1px dotted var(--line); background:transparent; padding:.4rem .6rem; text-align:left; font-weight:600; cursor:pointer}
+.slot:nth-child(odd){border-right:2px solid var(--ink)}
+button.slot{border-radius:0}
+button.slot.leer{color:var(--muted); background:repeating-linear-gradient(135deg,transparent 0 8px,var(--accent-soft) 8px 10px)}
+button.slot:hover:not(.ok){outline:2px solid var(--accent); outline-offset:-2px}
+.slot.s{color:var(--soll)} .slot.h{color:var(--haben)}
+.slot.ok{background:var(--ok-bg); cursor:default}
+.slot.fehler{background:var(--bad-bg); outline:2px solid var(--bad); outline-offset:-2px}
+.slot.korrigiert{outline:2px dashed var(--bad); outline-offset:-2px}
+.slot.fix{cursor:default}
+.zwei{display:grid; grid-template-columns:1fr 1fr; gap:1rem}
+.klein-tk .slot{min-height:44px; font-size:.92rem}
+.luecken{display:flex; flex-direction:column; gap:.8rem}
+.luecke p{margin:.1rem 0 .35rem; font-weight:600}
+.seg.gross button{min-width:8rem; min-height:52px; font-size:1.05rem}
+.tk-wrap{max-width:520px}
+.posten{display:flex; flex-direction:column; gap:.45rem}
+.postenzeile{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.4rem 1rem; border-bottom:1px dotted var(--line); padding-bottom:.4rem; font-variant-numeric:tabular-nums}
+.bauer{display:flex; flex-direction:column; gap:.7rem}
+td.r,th.r{text-align:right}
+@media (max-width:600px){ .zwei{grid-template-columns:1fr} .slot{font-size:.95rem; padding:.35rem .45rem} }
+
+</style>
+</head>
+<body>
+<noscript><p style="padding:1rem;font-weight:700">Dieses Lernformat braucht JavaScript. Bitte öffne es über den Link bzw. QR-Code deiner Lehrkraft im Browser (z. B. Safari, Chrome oder Edge).</p></noscript>
+<header>
+  <div class="marke"><small>Rechnungswesen · Übung 1</small><h1>Kontenaufbau</h1></div>
+  <ol id="pfad" aria-label="Stationen"></ol>
+  <div class="status"><div><span class="lbl">Fall</span><span class="wert" id="fallnr">–</span></div></div>
+</header>
+<main><section id="aufgabe" class="karte aufgabe"></section></main>
+<footer>Übungsmodus: Es gibt keine Punkte. Hinweise kommen nach jedem Fehlversuch, die Lösung nach dem dritten. Es werden keine Daten gespeichert oder gesendet.</footer>
+<script>
+"use strict";
+window.addEventListener("error", function(e){
+  try{
+    var d=document.getElementById("fehlerbox");
+    if(!d){ d=document.createElement("div"); d.id="fehlerbox"; document.body.appendChild(d); }
+    d.textContent="Technischer Fehler: "+(e.message||"unbekannt")+" – bitte die Seite neu laden.";
+  }catch(_){}
+});
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+function h(tag, attrs, ...kids){
+  const e=document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v=attrs[k];
+    if(v==null||v===false) continue;
+    if(k==="class") e.className=v;
+    else if(k==="html") e.innerHTML=v;
+    else if(k.startsWith("on")) e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k, v===true?"":v);
+  }
+  for(const k of kids.flat()){ if(k==null||k===false) continue; e.append(k.nodeType?k:document.createTextNode(String(k))); }
+  return e;
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let RNG=Math.random;
+const ri=(a,b)=>a+Math.floor(RNG()*(b-a+1));
+const pick=a=>a[Math.floor(RNG()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+/* Betrag zwischen a und b in Schritten von step; mit Wahrscheinlichkeit pc mit Cent-Anteil */
+function betrag(a,b,step,pc){
+  let v=ri(Math.ceil(a/step),Math.floor(b/step))*step;
+  if(pc && RNG()<pc){ v=v-step+pick([0.5,0.9,0.99,0.75,0.8,0.25,0.4,0.6])*step; v=Math.round(v*100)/100; if(v<a) v+=step; }
+  return Math.round(v*100)/100;
+}
+function eur(n){const neg=n<0;let c=Math.round(Math.abs(n)*100);const s=String(Math.floor(c/100)).replace(/\B(?=(\d{3})+(?!\d))/g,".");return (neg?"-":"")+s+","+String(c%100).padStart(2,"0");}
+function eurT(n){return eur(n)+" €";}
+function parseBetrag(s){
+  if(s==null) return null;
+  s=String(s).replace(/€|eur(o)?/gi,"").replace(/\s/g,"");
+  if(!s) return null;
+  if(s.includes(",")) s=s.replace(/\./g,"").replace(",",".");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,"");
+  const n=Number(s);
+  return isFinite(n)?Math.round(n*100)/100:NaN;
+}
+const gleich=(a,b)=>a!=null&&!isNaN(a)&&Math.abs(a-b)<0.0051;
+/* Eingabefeld für Beträge: formatiert beim Verlassen auf zwei Nachkommastellen */
+function betragFeld(attrs){
+  const i=h("input",Object.assign({class:"betrag",type:"text",inputmode:"decimal",autocomplete:"off",spellcheck:"false"},attrs||{}));
+  i.addEventListener("blur",()=>{const v=parseBetrag(i.value); if(v!=null&&!isNaN(v)) i.value=eur(v);});
+  return i;
+}
+
+/* ---------- Konten ---------- */
+const K={
+  GuG:{t:"Grundstücke und Gebäude", g:"Grundstücke u. Gebäude", abk:"GuG", art:"A", al:["gug","grundstückeundgebäude","grundstückeugebäude","grundstücke","gebäude","grundstückeugeb"]},
+  MA:{t:"Maschinen", g:"Maschinen", abk:"MA", art:"A", al:["ma","maschinen","maschine"]},
+  FP:{t:"Fuhrpark", g:"Fuhrpark", abk:"FP", art:"A", al:["fp","fuhrpark"]},
+  BGA:{t:"Betriebs- und Geschäftsausstattung", g:"BGA", abk:"BGA", art:"A", al:["bga","betriebsundgeschäftsausstattung","betriebsugeschäftsausstattung"]},
+  FO:{t:"Forderungen aLL", g:"Ford. aLL", abk:"Ford. aLL", art:"A", al:["fordall","ford","forderungen","forderungenall","forderungenauslieferungundleistung","forderungenauslul","fordalul","fordaull","fordaul"]},
+  BA:{t:"Bank", g:"Bank", abk:"BA", art:"A", al:["ba","bank","bk"]},
+  KS:{t:"Kasse", g:"Kasse", abk:"KS", art:"A", al:["ks","kasse","ka"]},
+  EK:{t:"Eigenkapital", g:"Eigenkapital", abk:"EK", art:"P", al:["ek","eigenkapital"]},
+  DA:{t:"Darlehen", g:"Darlehen", abk:"DA", art:"P", al:["da","darlehen"]},
+  VB:{t:"Verbindlichkeiten aLL", g:"Verb. aLL", abk:"Verb. aLL", art:"P", al:["verball","verb","verbindlichkeiten","verbindlichkeitenall","verbindlichkeitenauslieferungundleistung","verbindlichkeitenauslul","verbaull","verbalul","verbaul"]}
+};
+const AKTIV=["GuG","MA","FP","BGA","FO","BA","KS"], PASSIV=["EK","DA","VB"];
+const AV=["GuG","MA","FP","BGA"], UV=["FO","BA","KS"];
+const ART={A:"Aktivkonto",P:"Passivkonto"};
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9äöüß]/g,"");
+function kontoAusText(s){ const n=norm(s); if(!n) return null; for(const k in K) if(K[k].al.includes(n)) return k; return undefined; }
+/* Seite einer Bewegung: Aktiv+Mehrung = S; Aktiv+Minderung = H; Passiv umgekehrt */
+const seiteVon=(art,mehrung)=>((art==="A")===mehrung)?"S":"H";
+const SEITE={S:"Soll",H:"Haben"};
+
+/* ---------- Bilanz ---------- */
+function bilanzTabelle(ab, konten){
+  const akt=AKTIV.filter(k=>konten.includes(k)), pas=PASSIV.filter(k=>konten.includes(k));
+  const links=[], rechts=[];
+  const av=akt.filter(k=>AV.includes(k)), uv=akt.filter(k=>UV.includes(k));
+  if(av.length){ links.push(["I. Anlagevermögen",null,true]); av.forEach((k,i)=>links.push([(i+1)+". "+K[k].g,ab[k]])); }
+  if(uv.length){ links.push(["II. Umlaufvermögen",null,true]); uv.forEach((k,i)=>links.push([(i+1)+". "+K[k].g,ab[k]])); }
+  if(pas.includes("EK")){ rechts.push(["I. Eigenkapital",ab.EK]); }
+  const fk=pas.filter(k=>k!=="EK");
+  if(fk.length){ rechts.push(["II. Fremdkapital",null,true]); fk.forEach((k,i)=>rechts.push([(i+1)+". "+(k==="VB"?"Verbindlichkeiten aLL":K[k].g),ab[k]])); }
+  const sumA=akt.reduce((s,k)=>s+ab[k],0), sumP=pas.reduce((s,k)=>s+ab[k],0);
+  const seite=(titel,zeilen,summe,n)=>{
+    const tb=h("tbody");
+    for(let i=0;i<n;i++){ const z=zeilen[i]||["",null]; tb.append(h("tr",{class:zeilen[i]?"":"leerzeile"},h("td",{class:z[2]?"gruppe":""},z[0]),h("td",{class:"r"},z[1]!=null?eur(z[1]):""))); }
+    tb.append(h("tr",{class:"summe"},h("td"),h("td",{class:"r"},eur(summe))));
+    return h("table",{class:"bilanz"},h("thead",null,h("tr",null,h("th",{colspan:"2"},titel))),tb);
+  };
+  const n=Math.max(links.length,rechts.length);
+  return h("div",{class:"bilanz2"},seite("Aktiva",links,sumA,n),seite("Passiva",rechts,sumP,n));
+}
+function erzeugeBilanz(konten){
+  for(let t=0;t<500;t++){
+    const ab={};
+    const R={GuG:[150000,400000,10000],MA:[30000,120000,5000],FP:[30000,90000,5000],BGA:[15000,45000,1000],FO:[15000,60000,1000],BA:[20000,60000,1000],KS:[4000,12000,500],DA:[60000,200000,5000],VB:[25000,80000,1000]};
+    let sa=0, sp=0;
+    for(const k of konten){ if(k==="EK") continue; ab[k]=betrag(R[k][0],R[k][1],R[k][2]); if(K[k].art==="A") sa+=ab[k]; else sp+=ab[k]; }
+    if(konten.includes("EK")){ ab.EK=Math.round((sa-sp)*100)/100; if(ab.EK<0.2*sa) continue; }
+    return ab;
+  }
+  throw new Error("Bilanz nicht erzeugbar");
+}
+
+/* ---------- Geschäftsvorfälle ----------
+   Jede Vorlage liefert: text, s:[[konto,betrag]], hb:[[konto,betrag]], typ, w:{konto:"Begründung für Mehrung/Minderung"} */
+const FOLGE={BGA:["einen Drucker für die Buchhaltung","einen Bürostuhl","ein Regal für das Lager","einen Schreibtisch","einen Aktenschrank","einen Laptop für die Verwaltung","eine Telefonanlage"],
+  MA:["eine Schlagbohrmaschine","eine Drehmaschine","eine Fräsmaschine","eine Schweißanlage","eine Lackieranlage","eine Stanzmaschine"],
+  FP:["einen Lieferwagen","einen gebrauchten Opel Corsa","einen Transporter","einen Firmen-Pkw","einen Kleinbus"]};
+const gross=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ohneArtikel=s=>s.replace(/^(einen|eine|ein) /,"");
+const AUSWAHL={BGA:"Büroausstattung",MA:"Maschine",FP:"Fahrzeug"};
+const VORLAGEN=[
+ /* Aktivtausch */
+ {k:["BGA","KS"], f(){const it=pick(FOLGE.BGA), b=betrag(150,2500,10,.5);
+   return {text:pick([`Barkauf: Wir kaufen ${it} für ${eurT(b)}.`,`Wir kaufen ${it} für ${eurT(b)} und bezahlen bar.`]), s:[["BGA",b]], hb:[["KS",b]], typ:"Aktivtausch",
+   w:{BGA:`„${gross(ohneArtikel(it))}“ gehört zur Betriebs- und Geschäftsausstattung – die BGA nimmt zu.`, KS:"„bar“: Das Geld geht aus der Kasse – der Kassenbestand sinkt."}};}},
+ {k:["MA","BA"], f(){const it=pick(FOLGE.MA), b=betrag(2000,40000,100,.3);
+   return {text:`Kauf ${it.replace(/^eine /,"einer ").replace(/^einen /,"eines ")} für ${eurT(b)}, Bezahlung per Banküberweisung.`, s:[["MA",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{MA:"Eine Maschine kommt hinzu – der Bestand an Maschinen steigt.", BA:"„per Banküberweisung“: Das Geld geht vom Bankkonto ab."}};}},
+ {k:["FP","BA"], f(){const it=pick(FOLGE.FP), b=betrag(8000,45000,500,.2);
+   return {text:`Wir kaufen ${it} für ${eurT(b)}. Der Betrag wird per Banküberweisung bezahlt.`, s:[["FP",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{FP:"Ein Fahrzeug kommt hinzu – der Fuhrpark wird größer.", BA:"Banküberweisung: Das Bankguthaben sinkt."}};}},
+ {k:["KS","BA"], f(){const b=betrag(200,3000,50,.2);
+   return {text:pick([`Wir heben ${eurT(b)} vom Bankkonto ab und legen das Geld in die Kasse.`,`Barabhebung vom Bankkonto: ${eurT(b)}.`]), s:[["KS",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{KS:"Das abgehobene Geld kommt in die Kasse.", BA:"Das Geld wird vom Bankkonto abgehoben."}};}},
+ {k:["BA","KS"], f(){const b=betrag(200,3000,50,.2);
+   return {text:pick([`Bareinzahlung von ${eurT(b)} aus der Kasse auf das Bankkonto.`,`Wir zahlen ${eurT(b)} aus der Kasse auf unser Bankkonto ein.`]), s:[["BA",b]], hb:[["KS",b]], typ:"Aktivtausch",
+   w:{BA:"Das Geld wird auf dem Bankkonto gutgeschrieben.", KS:"Das Geld wird aus der Kasse genommen."}};}},
+ {k:["BA","FO"], f(){const b=betrag(500,12000,10,.4);
+   return {text:pick([`Ein Kunde begleicht eine Rechnung über ${eurT(b)} per Banküberweisung.`,`Laut Kontoauszug überweist uns ein Kunde ${eurT(b)} zum Ausgleich seiner Rechnung.`]), s:[["BA",b]], hb:[["FO",b]], typ:"Aktivtausch",
+   w:{BA:"Das Geld des Kunden kommt auf unser Bankkonto.", FO:"Der Kunde hat bezahlt – unsere Forderung an ihn ist weg."}};}},
+ {k:["KS","FO"], f(){const b=betrag(100,2000,10,.4);
+   return {text:`Ein Kunde bezahlt eine offene Rechnung über ${eurT(b)} bar.`, s:[["KS",b]], hb:[["FO",b]], typ:"Aktivtausch",
+   w:{KS:"Das Bargeld kommt in die Kasse.", FO:"Der Kunde hat bezahlt – die Forderung sinkt."}};}},
+ {k:["BA","FP"], f(){const b=betrag(2000,9000,100,.2);
+   return {text:`Verkauf eines gebrauchten Pkw aus unserem Fuhrpark für ${eurT(b)}. Der Käufer überweist den Betrag auf unser Bankkonto.`, s:[["BA",b]], hb:[["FP",b]], typ:"Aktivtausch",
+   w:{BA:"Der Käufer überweist – das Bankguthaben steigt.", FP:"Ein Pkw verlässt den Fuhrpark."}};}},
+ {k:["KS","MA"], f(){const b=betrag(500,3000,50,.2);
+   return {text:`Wir verkaufen eine alte Maschine für ${eurT(b)} gegen Barzahlung.`, s:[["KS",b]], hb:[["MA",b]], typ:"Aktivtausch",
+   w:{KS:"Der Käufer zahlt bar – das Geld kommt in die Kasse.", MA:"Die Maschine verlässt den Betrieb."}};}},
+ {k:["GuG","BA"], f(){const b=betrag(20000,80000,1000,0);
+   return {text:`Kauf eines Grundstücks für ${eurT(b)}; die Zahlung erfolgt per Banküberweisung.`, s:[["GuG",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{GuG:"Ein Grundstück kommt hinzu.", BA:"Banküberweisung: Das Bankguthaben sinkt."}};}},
+ /* Passivtausch */
+ {k:["VB","DA"], f(){const b=betrag(3000,40000,500,.1);
+   return {text:pick([`Umwandlung einer Verbindlichkeit aLL über ${eurT(b)} in ein Darlehen.`,`Ein Lieferant ist bereit, unsere offene Rechnung über ${eurT(b)} in ein langfristiges Darlehen umzuwandeln.`]), s:[["VB",b]], hb:[["DA",b]], typ:"Passivtausch",
+   w:{VB:"Die kurzfristige Schuld beim Lieferanten fällt weg.", DA:"Dafür entsteht eine langfristige Schuld – ein Darlehen."}};}},
+ /* Aktiv-Passiv-Mehrung */
+ {k:["BGA","VB"], f(){const it=pick(FOLGE.BGA), b=betrag(200,4000,10,.5);
+   return {text:pick([`Zielkauf: Wir kaufen ${it} für ${eurT(b)}.`,`Kauf von ${it.replace(/^einen /,"einem ").replace(/^eine /,"einer ").replace(/^ein /,"einem ")} für ${eurT(b)}; der Lieferant gewährt uns ein Zahlungsziel von 30 Tagen.`]), s:[["BGA",b]], hb:[["VB",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{BGA:`„${gross(ohneArtikel(it))}“ gehört zur Betriebs- und Geschäftsausstattung – die BGA nimmt zu.`, VB:"„Ziel“: Wir zahlen erst später – unsere Schulden beim Lieferanten steigen."}};}},
+ {k:["MA","VB"], f(){const it=pick(FOLGE.MA), b=betrag(1000,30000,100,.3);
+   return {text:`Zielkauf ${it.replace(/^eine /,"einer ").replace(/^einen /,"eines ")} für ${eurT(b)}.`, s:[["MA",b]], hb:[["VB",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{MA:"Eine Maschine kommt hinzu.", VB:"„Zielkauf“: Die Rechnung ist noch offen – die Verbindlichkeiten steigen."}};}},
+ {k:["FP","VB"], f(){const it=pick(FOLGE.FP), b=betrag(5000,40000,500,.2);
+   return {text:`Wir kaufen ${it} für ${eurT(b)}. Die Rechnung gewährt uns ein Zahlungsziel von 30 Tagen.`, s:[["FP",b]], hb:[["VB",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{FP:"Ein Fahrzeug kommt hinzu.", VB:"Zahlungsziel: Wir zahlen später – die Verbindlichkeiten steigen."}};}},
+ {k:["BA","DA"], f(){const b=betrag(10000,80000,1000,0);
+   return {text:`Wir nehmen bei unserer Hausbank ein Darlehen über ${eurT(b)} auf. Der Betrag wird unserem Bankkonto gutgeschrieben.`, s:[["BA",b]], hb:[["DA",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{BA:"Das Geld wird dem Bankkonto gutgeschrieben.", DA:"Wir haben jetzt mehr Schulden bei der Bank – das Darlehen steigt."}};}},
+ {k:["BA","EK"], f(){const b=betrag(5000,30000,500,0);
+   return {text:`Der Inhaber zahlt ${eurT(b)} aus seinem Privatvermögen auf das Geschäftskonto ein.`, s:[["BA",b]], hb:[["EK",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{BA:"Das Geld kommt auf das Bankkonto.", EK:"Der Inhaber bringt eigenes Geld ein – das Eigenkapital steigt."}};}},
+ /* Aktiv-Passiv-Minderung */
+ {k:["VB","BA"], f(){const b=betrag(500,15000,10,.4);
+   return {text:pick([`Bezahlung einer Lieferantenrechnung über ${eurT(b)} per Banküberweisung.`,`Wir überweisen einem Lieferanten ${eurT(b)} zum Ausgleich seiner Rechnung.`]), s:[["VB",b]], hb:[["BA",b]], typ:"Aktiv-Passiv-Minderung",
+   w:{VB:"Die Rechnung ist bezahlt – die Schuld beim Lieferanten ist weg.", BA:"Banküberweisung: Das Bankguthaben sinkt."}};}},
+ {k:["VB","KS"], f(){const b=betrag(100,2000,10,.4);
+   return {text:`Wir bezahlen die Rechnung eines Lieferanten über ${eurT(b)} bar.`, s:[["VB",b]], hb:[["KS",b]], typ:"Aktiv-Passiv-Minderung",
+   w:{VB:"Die Rechnung ist bezahlt – die Verbindlichkeit fällt weg.", KS:"„bar“: Das Geld geht aus der Kasse."}};}},
+ {k:["DA","BA"], f(){const b=betrag(2000,20000,500,0);
+   return {text:`Tilgung eines Darlehens: ${eurT(b)} werden von unserem Bankkonto abgebucht.`, s:[["DA",b]], hb:[["BA",b]], typ:"Aktiv-Passiv-Minderung",
+   w:{DA:"Tilgung heißt: Wir zahlen das Darlehen zurück – die Schuld sinkt.", BA:"Der Betrag wird vom Bankkonto abgebucht."}};}},
+ /* zusammengesetzte Buchungssätze */
+ {k:["VB","BA","KS"], drei:true, f(){const a=betrag(500,6000,50,.3), c=betrag(100,800,10,.3), t=Math.round((a+c)*100)/100;
+   return {text:`Ausgleich einer Lieferrechnung über ${eurT(t)} durch Banküberweisung ${eurT(a)} und bar ${eurT(c)}.`, s:[["VB",t]], hb:[["BA",a],["KS",c]], typ:"Aktiv-Passiv-Minderung (zusammengesetzt)",
+   w:{VB:"Die Lieferrechnung wird ganz bezahlt – die Verbindlichkeit sinkt.", BA:"Ein Teil wird überwiesen – das Bankguthaben sinkt.", KS:"Ein Teil wird bar bezahlt – der Kassenbestand sinkt."}};}},
+ {k:["BA","KS","FO"], drei:true, f(){const a=betrag(500,6000,50,.3), c=betrag(100,800,10,.3), t=Math.round((a+c)*100)/100;
+   return {text:`Ein Kunde bezahlt seine Rechnung über ${eurT(t)}: ${eurT(a)} per Banküberweisung und ${eurT(c)} bar.`, s:[["BA",a],["KS",c]], hb:[["FO",t]], typ:"Aktivtausch (zusammengesetzt)",
+   w:{BA:"Ein Teil kommt per Überweisung auf das Bankkonto.", KS:"Ein Teil kommt bar in die Kasse.", FO:"Der Kunde hat die ganze Rechnung bezahlt – die Forderung sinkt."}};}},
+ {k:["KS","BA","FP"], drei:true, f(){const c=betrag(500,3000,100,0), a=betrag(500,5000,100,0), t=a+c;
+   return {text:`Verkauf eines gebrauchten Pkw aus unserem Fuhrpark an einen Mitarbeiter. ${eurT(c)} zahlt er bar, die restlichen ${eurT(a)} überweist er.`, s:[["KS",c],["BA",a]], hb:[["FP",t]], typ:"Aktivtausch (zusammengesetzt)",
+   w:{KS:"Ein Teil wird bar bezahlt – das Geld kommt in die Kasse.", BA:"Der Rest wird überwiesen – das Bankguthaben steigt.", FP:"Der Pkw verlässt den Fuhrpark."}};}},
+ {k:["MA","BA","VB"], drei:true, f(){const it=pick(FOLGE.MA), a=betrag(1000,8000,100,.2), c=betrag(2000,15000,100,.2), t=Math.round((a+c)*100)/100;
+   return {text:`Kauf ${it.replace(/^eine /,"einer ").replace(/^einen /,"eines ")} für ${eurT(t)}. ${eurT(a)} zahlen wir sofort per Banküberweisung, den Rest später (Zahlungsziel 30 Tage).`, s:[["MA",t]], hb:[["BA",a],["VB",c]], typ:"Aktivtausch und Aktiv-Passiv-Mehrung (zusammengesetzt)",
+   w:{MA:"Eine Maschine kommt hinzu – mit ihrem vollen Preis.", BA:"Ein Teil wird sofort überwiesen – das Bankguthaben sinkt.", VB:"Der Rest ist noch offen – die Verbindlichkeiten steigen."}};}},
+ {k:["BGA","KS","BA"], drei:true, f(){const it=pick(FOLGE.BGA), c=betrag(50,500,10,.4), a=betrag(300,3000,10,.4), t=Math.round((a+c)*100)/100;
+   return {text:`Wir kaufen ${it} für ${eurT(t)}. ${eurT(c)} zahlen wir bar, ${eurT(a)} per Banküberweisung.`, s:[["BGA",t]], hb:[["KS",c],["BA",a]], typ:"Aktivtausch (zusammengesetzt)",
+   w:{BGA:`„${gross(ohneArtikel(it))}“ kommt zur Betriebs- und Geschäftsausstattung hinzu – mit dem vollen Preis.`, KS:"Ein Teil wird bar bezahlt – der Kassenbestand sinkt.", BA:"Ein Teil wird überwiesen – das Bankguthaben sinkt."}};}},
+ {k:["FP","BA","DA"], drei:true, f(){const it=pick(FOLGE.FP), a=betrag(3000,10000,500,0), c=betrag(10000,30000,1000,0), t=a+c;
+   return {text:`Wir kaufen ${it} für ${eurT(t)}. ${eurT(a)} zahlen wir per Banküberweisung, den Rest von ${eurT(c)} finanziert unsere Hausbank über ein Darlehen.`, s:[["FP",t]], hb:[["BA",a],["DA",c]], typ:"Aktivtausch und Aktiv-Passiv-Mehrung (zusammengesetzt)",
+   w:{FP:"Ein Fahrzeug kommt hinzu – mit dem vollen Preis.", BA:"Ein Teil wird überwiesen – das Bankguthaben sinkt.", DA:"Der Rest wird über ein Darlehen finanziert – die Darlehensschuld steigt."}};}},
+ {k:["DA","VB","BA"], drei:true, f(){const a=betrag(2000,10000,500,0), c=betrag(500,5000,10,.4), t=Math.round((a+c)*100)/100;
+   return {text:`Laut Kontoauszug werden von unserem Bankkonto ${eurT(t)} abgebucht: ${eurT(a)} Tilgung eines Darlehens und ${eurT(c)} zum Ausgleich einer Lieferantenrechnung.`, s:[["DA",a],["VB",c]], hb:[["BA",t]], typ:"Aktiv-Passiv-Minderung (zusammengesetzt)",
+   w:{DA:"Tilgung: Das Darlehen wird teilweise zurückgezahlt – die Schuld sinkt.", VB:"Die Lieferantenrechnung ist bezahlt – die Verbindlichkeit sinkt.", BA:"Der Gesamtbetrag wird vom Bankkonto abgebucht."}};}},
+ {k:["BA","KS","DA"], drei:true, f(){const a=betrag(10000,40000,1000,0), c=betrag(1000,3000,500,0), t=a+c;
+   return {text:`Unsere Hausbank gewährt uns ein Darlehen über ${eurT(t)}. ${eurT(a)} werden dem Bankkonto gutgeschrieben, ${eurT(c)} erhalten wir bar für die Kasse.`, s:[["BA",a],["KS",c]], hb:[["DA",t]], typ:"Aktiv-Passiv-Mehrung (zusammengesetzt)",
+   w:{BA:"Ein Teil wird dem Bankkonto gutgeschrieben.", KS:"Ein Teil kommt bar in die Kasse.", DA:"Die Darlehensschuld steigt um den Gesamtbetrag."}};}}
+];
+function gvKonten(g){ return g.s.map(x=>x[0]).concat(g.hb.map(x=>x[0])); }
+
+/* ---------- Fall-Nummer ---------- */
+function zufallsSeed(){ return 1000+Math.floor(Math.random()*9000); }
+function startSeed(){ const m=location.hash.match(/^#fall-(\d{1,6})$/); return m?+m[1]:zufallsSeed(); }
+function setzeHash(seed){ try{ history.replaceState(null,"","#fall-"+seed); }catch(e){} }
+
+/* ---------- Schublade (Tablet/Handy) ---------- */
+function initMappe(){
+  const m=$(".mappe"), fab=$(".fab"); if(!m) return;
+  let schleier=null;
+  const auf=()=>{ m.classList.add("offen"); if(!schleier){ schleier=h("div",{class:"schleier",onclick:zu}); document.body.append(schleier);} };
+  function zu(){ m.classList.remove("offen"); if(schleier){ schleier.remove(); schleier=null; } }
+  fab&&fab.addEventListener("click",auf);
+  $$(".mappe-zu").forEach(b=>b.addEventListener("click",zu));
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") zu(); });
+  window.mappeAuf=auf; window.mappeZu=zu;
+}
+
+/* ===== Übung 1: Kontenaufbau ===== */
+const TERM={AB:"Anfangsbestand",MEHR:"+ Mehrungen",MIND:"– Minderungen",SB:"Schlussbestand"};
+const KORR={A:{SO:"AB",SU:"MEHR",HO:"MIND",HU:"SB"}, P:{HO:"AB",HU:"MEHR",SO:"MIND",SU:"SB"}};
+const STATIONEN=["Aktivkonto","Passivkonto","Merksatz","Welche Seite?","Konto lesen"];
+let F=null, akt=0, fertig=new Set(), protokoll=[];
+
+/* --- Rückmeldung mit gestuften Hilfen --- */
+function zeige(box, typ, label, ...texte){
+  box.replaceChildren(h("div",{class:"box "+typ+(typ==="hinweis2"?"":"")},h("p",{class:"label"},label),...texte.map(t=>h("p",{html:t}))));
+  if(typ==="hinweis2") box.firstChild.className="box hinweis stark";
+}
+function gestuft(box, att, h1, h2, loesungText){
+  if(att===1) zeige(box,"hinweis","Noch nicht ganz – Hinweis",h1);
+  else if(att===2) zeige(box,"hinweis2","Stärkerer Hinweis",h2);
+  else zeige(box,"loesung","Lösung",loesungText);
+}
+function notiere(station, att){ protokoll.push({station, att}); }
+
+/* --- Rahmen --- */
+function baueKopf(){
+  const pf=$("#pfad"); pf.replaceChildren();
+  STATIONEN.forEach((n,i)=>{
+    const li=h("li",{class:(i===akt?"aktiv":"")+(fertig.has(i)?" fertig":"")},
+      h("button",{type:"button",title:n,"aria-label":"Station "+(i+1)+": "+n,disabled:!(fertig.has(i)||i===akt)?true:null,onclick:()=>{akt=i;station();}},String(i+1)));
+    pf.append(li);
+  });
+}
+function stationsKarte(nr, titel, pill){
+  const k=$("#aufgabe"); k.replaceChildren(
+    h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Station "+nr+" von "+STATIONEN.length),h("span",{class:"pill"},pill)),
+    h("h2",null,titel));
+  return k;
+}
+function weiterKnopf(text, fn){ return h("button",{class:"primaer",type:"button",onclick:fn},text); }
+function naechsteStation(){ fertig.add(akt); akt++; if(akt>=STATIONEN.length){ ende(); } else station(); window.scrollTo({top:0,behavior:"smooth"}); }
+
+/* --- T-Konto-Baukasten --- */
+function kontoBauer(titel){
+  const st={SO:null,HO:null,SU:null,HU:null}; let wahl=null; let gesperrt=false;
+  const chips={}; const slots={};
+  const chipLeiste=h("div",{class:"seg",role:"group","aria-label":"Begriffe"});
+  function render(){
+    for(const t in TERM){ const belegt=Object.values(st).includes(t); chips[t].hidden=belegt; chips[t].setAttribute("aria-pressed",wahl===t?"true":"false"); }
+    for(const s in slots){ const b=slots[s]; b.textContent=st[s]?TERM[st[s]]:"…"; b.classList.toggle("leer",!st[s]); }
+  }
+  for(const t in TERM){ chips[t]=h("button",{type:"button",class:"chip",onclick:()=>{ if(gesperrt) return; wahl=(wahl===t?null:t); render(); }},TERM[t]); chipLeiste.append(chips[t]); }
+  function slotKlick(s){
+    if(gesperrt||slots[s].classList.contains("ok")) return;
+    slots[s].classList.remove("fehler");
+    if(wahl){ for(const x in st) if(st[x]===wahl) st[x]=null; st[s]=wahl; wahl=null; }
+    else if(st[s]){ st[s]=null; }
+    render();
+  }
+  for(const s of ["SO","HO","SU","HU"]) slots[s]=h("button",{type:"button",class:"slot "+(s[0]==="S"?"s":"h"),onclick:()=>slotKlick(s),"aria-label":(s[0]==="S"?"Soll":"Haben")+(s[1]==="O"?" oben":" unten")},"…");
+  const el=h("div",{class:"bauer"},
+    h("p",{class:"klein"},"Tippe einen Begriff an und dann das Feld im Konto, in das er gehört. Ein Feld leerst du durch erneutes Antippen."),
+    chipLeiste,
+    h("div",{class:"tk-gross"},
+      h("div",{class:"tk-kopf"},h("span",{class:"s"},"S"),h("span",{class:"n"},titel),h("span",{class:"h"},"H")),
+      h("div",{class:"tk-feld"},slots.SO,slots.HO,slots.SU,slots.HU)));
+  render();
+  return {el, st, slots,
+    voll:()=>Object.values(st).every(Boolean),
+    pruefen(korr){ const falsch=[]; for(const s in st){ if(st[s]===korr[s]){ slots[s].classList.add("ok"); slots[s].classList.remove("fehler"); } else { slots[s].classList.add("fehler"); falsch.push(s);} } return falsch; },
+    loesen(korr){ for(const s in st){ if(st[s]!==korr[s]){ st[s]=korr[s]; slots[s].classList.remove("fehler"); slots[s].classList.add("ok","korrigiert"); } } gesperrt=true; render(); },
+    sperren(){ gesperrt=true; wahl=null; render(); chipLeiste.hidden=true; }
+  };
+}
+
+/* --- Station 1 und 2: Konto aufbauen --- */
+function stationKonto(art){
+  const nr=art==="A"?1:2;
+  const kandidaten=art==="A"?["KS","BA","MA","GuG","FP"]:["DA","VB","EK"];
+  const kto=F.beispiel[art];
+  const k=stationsKarte(nr,(art==="A"?"Ein Aktivkonto aufbauen":"Ein Passivkonto aufbauen"),art==="A"?"Aktivkonto":"Passivkonto");
+  k.append(h("p",null,`Jede Bilanzposition bekommt ein eigenes Konto. Wir sehen uns das Konto <b>${K[kto].t}</b> an.`.replace(/<b>|<\/b>/g,"")));
+  k.lastChild.innerHTML=`Jede Bilanzposition bekommt ein eigenes Konto. Wir sehen uns das Konto <b>${K[kto].t}</b> an. Schau dazu in die Bilanz:`;
+  k.append(bilanzTabelle(F.ab,F.bilanzKonten));
+  const schritte=h("div",{class:"schritte"}); k.append(schritte);
+
+  // a) Seite in der Bilanz
+  const fa=h("div",{class:"teil"}), boxA=h("div");
+  const segA=h("div",{class:"seg"});
+  let attA=0;
+  [["A","Aktiva (links)"],["P","Passiva (rechts)"]].forEach(([v,t])=>segA.append(h("button",{type:"button","aria-pressed":"false",onclick:e=>antwortA(v,e.currentTarget)},t)));
+  fa.append(h("p",{class:"frage"},`a) Auf welcher Seite der Bilanz steht ${K[kto].g}?`),segA,boxA);
+  schritte.append(fa);
+  function antwortA(v,btn){
+    $$("button",segA).forEach(b=>b.setAttribute("aria-pressed",b===btn?"true":"false"));
+    if(v===art){ segA.className="seg ok"; $$("button",segA).forEach(b=>b.disabled=true);
+      zeige(boxA,"ok","Richtig",`${K[kto].g} steht auf der ${art==="A"?"Aktivseite (links)":"Passivseite (rechts)"} – ${K[kto].t} ist ein <b>${ART[art]}</b>.`);
+      notiere(nr,attA); teilB(); }
+    else { attA++; segA.className="seg fehler";
+      gestuft(boxA,attA,"Schau in die Bilanz oben: In welcher Spalte steht der Betrag?",`Links stehen die Aktiva (Vermögen), rechts die Passiva (Kapital). ${K[kto].g} ist ${art==="A"?"Vermögen":"Kapital"}.`,`${K[kto].g} steht auf der ${art==="A"?"Aktivseite":"Passivseite"}. Tippe die richtige Antwort an.`); }
+  }
+  // b) Seite des AB im Konto
+  function teilB(){
+    const fb=h("div",{class:"teil"}), boxB=h("div"), segB=h("div",{class:"seg"}); let att=0;
+    const soll=art==="A"?"S":"H";
+    [["S","Sollseite (links)"],["H","Habenseite (rechts)"]].forEach(([v,t])=>segB.append(h("button",{type:"button",class:v.toLowerCase(),"aria-pressed":"false",onclick:e=>{
+      $$("button",segB).forEach(b=>b.setAttribute("aria-pressed",b===e.currentTarget?"true":"false"));
+      if(v===soll){ segB.className="seg ok"; $$("button",segB).forEach(b=>b.disabled=true);
+        zeige(boxB,"ok","Richtig",`Das Konto übernimmt die Seite aus der Bilanz: ${art==="A"?"Aktiva links → Anfangsbestand im <b>Soll</b>":"Passiva rechts → Anfangsbestand im <b>Haben</b>"}.`);
+        notiere(nr,att); teilC(); }
+      else { att++; segB.className="seg fehler";
+        gestuft(boxB,att,"Das Konto ist wie eine kleine Bilanz: Links heißt die Seite Soll, rechts Haben.",`${K[kto].g} steht in der Bilanz ${art==="A"?"links":"rechts"}. Der Anfangsbestand kommt im Konto auf dieselbe Seite.`,`Der Anfangsbestand steht im ${art==="A"?"Soll":"Haben"}. Tippe die richtige Antwort an.`); }
+    }},t)));
+    fb.append(h("p",{class:"frage"},`b) Auf welcher Seite steht dann der Anfangsbestand im Konto ${K[kto].t}?`),segB,boxB);
+    schritte.append(fb); fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  // c) Konto vollständig aufbauen
+  function teilC(){
+    const fc=h("div",{class:"teil"}), box=h("div"); let att=0;
+    const kb=kontoBauer(`${K[kto].t} (${ART[art]})`);
+    const pr=h("button",{class:"primaer",type:"button",onclick:pruefen},"Antwort prüfen");
+    fc.append(h("p",{class:"frage"},`c) Baue das Konto ${K[kto].t} vollständig auf. Wo stehen Mehrungen, Minderungen und der Schlussbestand?`),kb.el,h("div",{class:"aktionen"},pr),box);
+    schritte.append(fc); fc.scrollIntoView({behavior:"smooth",block:"nearest"});
+    function pruefen(){
+      if(!kb.voll()){ zeige(box,"info","Noch nicht vollständig","Setze alle vier Begriffe in das Konto."); return; }
+      const korr=KORR[art]; const falsch=kb.pruefen(korr);
+      if(!falsch.length){ fertigC(false); return; }
+      att++;
+      const abFalsch=kb.st[art==="A"?"SO":"HO"]!=="AB";
+      const s1=art==="A"?"Soll":"Haben", s2=art==="A"?"Haben":"Soll";
+      let h1, h2;
+      if(abFalsch){ h1=`Der Anfangsbestand steht oben auf der ${s1}seite – das hast du in b) herausgefunden.`; }
+      else if(kb.st[art==="A"?"SU":"HU"]!=="MEHR"){ h1=`Mehrungen <b>vergrößern</b> den Anfangsbestand. Deshalb stehen sie auf derselben Seite wie der Anfangsbestand – darunter.`; }
+      else { h1=`Minderungen verkleinern den Bestand. Sie stehen auf der Gegenseite des Anfangsbestands.`; }
+      h2=`Auf der ${s1}seite: Anfangsbestand und darunter die Mehrungen. Auf der ${s2}seite: oben die Minderungen, darunter der Schlussbestand – das ist der Rest, der am Ende übrig bleibt.`;
+      if(att>=3){ kb.loesen(korr); fertigC(true); return; }
+      gestuft(box,att,h1,h2,"");
+    }
+    function fertigC(geloest){
+      notiere(nr,geloest?3:att); kb.sperren(); pr.remove();
+      const merk=art==="A"
+        ?"Beim Aktivkonto stehen <b>Anfangsbestand und Mehrungen im Soll</b>, <b>Minderungen und Schlussbestand im Haben</b>."
+        :"Beim Passivkonto stehen <b>Anfangsbestand und Mehrungen im Haben</b>, <b>Minderungen und Schlussbestand im Soll</b>.";
+      zeige(box,geloest?"loesung":"ok",geloest?"Lösung – sieh sie dir genau an":"Richtig aufgebaut",merk+" Der Schlussbestand steht auf der Seite der Minderungen, damit beide Seiten am Ende gleich groß sind.");
+      box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},weiterKnopf(nr===1?"Weiter: Passivkonto":"Weiter: Merksatz",naechsteStation)));
+      box.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+  }
+}
+
+/* --- Station 3: Spiegelbild und Merksatz --- */
+function fertigesKonto(titel, art){
+  const korr=KORR[art];
+  const z=s=>h("div",{class:"slot fix "+(s[0]==="S"?"s":"h")},TERM[korr[s]]);
+  return h("div",{class:"tk-gross klein-tk"},h("div",{class:"tk-kopf"},h("span",{class:"s"},"S"),h("span",{class:"n"},titel),h("span",{class:"h"},"H")),
+    h("div",{class:"tk-feld"},z("SO"),z("HO"),z("SU"),z("HU")));
+}
+function stationMerksatz(){
+  const k=stationsKarte(3,"Spiegelbild und Merksatz","Regel finden");
+  k.append(h("p",null,"Vergleiche die beiden Konten, die du aufgebaut hast:"),
+    h("div",{class:"zwei"},fertigesKonto("Aktivkonto","A"),fertigesKonto("Passivkonto","P")),
+    h("p",{class:"frage"},"Ergänze den Merksatz. Er gilt für beide Kontenarten."));
+  const LUECKEN=[
+    {t:["Mehrungen stehen immer auf der Seite des ",""], o:["Anfangsbestands","Schlussbestands","Gegenkontos"], r:0, h1:"Mehrungen vergrößern den Bestand, mit dem das Konto beginnt.", h2:"Beim Aktivkonto stehen Mehrungen im Soll – genau wie der Anfangsbestand."},
+    {t:["Minderungen stehen immer auf der ","."], o:["Gegenseite des Anfangsbestands","Seite des Anfangsbestands","Sollseite"], r:0, h1:"Vergleiche: Beim Aktivkonto stehen die Minderungen im Haben, beim Passivkonto im Soll.", h2:"Minderungen stehen beim Aktivkonto im Haben, der Anfangsbestand im Soll – also gegenüber."},
+    {t:["Der Schlussbestand steht auf der Seite der ","."], o:["Minderungen","Mehrungen","Anfangsbestände"], r:0, h1:"Schau in die untere Zeile der beiden Konten.", h2:"Beim Aktivkonto steht der Schlussbestand im Haben – unter den Minderungen."},
+    {t:["Das Passivkonto ist das ","des Aktivkontos."], o:["Spiegelbild","Gegenteil der Summe","Gleiche"], r:0, h1:"Leg die beiden Konten gedanklich übereinander.", h2:"Alles, was beim Aktivkonto links steht, steht beim Passivkonto rechts – wie im Spiegel."}
+  ];
+  const wahl=[]; const liste=h("div",{class:"luecken"});
+  LUECKEN.forEach((L,i)=>{
+    L.reih=shuffle(L.o.map((o,j)=>j));
+    const seg=h("div",{class:"seg"});
+    L.reih.forEach(j=>seg.append(h("button",{type:"button","aria-pressed":"false",onclick:e=>{ if(seg.classList.contains("ok")) return; wahl[i]=j; seg.classList.remove("fehler"); $$("button",seg).forEach(b=>b.setAttribute("aria-pressed",b===e.currentTarget?"true":"false")); }},L.o[j])));
+    L.seg=seg;
+    liste.append(h("div",{class:"luecke"},h("p",null,(i+1)+". "+L.t[0]+"…"+(L.t[1]?(/^[.,]/.test(L.t[1])?"":" ")+L.t[1]:"")),seg));
+  });
+  const box=h("div"); let att=0;
+  const pr=h("button",{class:"primaer",type:"button",onclick:()=>{
+    if(LUECKEN.some((L,i)=>wahl[i]==null)){ zeige(box,"info","Noch nicht vollständig","Wähle für jede Lücke eine Antwort."); return; }
+    let erste=-1;
+    LUECKEN.forEach((L,i)=>{ if(wahl[i]===L.r){ L.seg.className="seg ok"; $$("button",L.seg).forEach(b=>b.disabled=true);} else { L.seg.className="seg fehler"; if(erste<0) erste=i; } });
+    if(erste<0){ fertig3(false); return; }
+    att++;
+    if(att>=3){ LUECKEN.forEach((L,i)=>{ if(wahl[i]!==L.r){ wahl[i]=L.r; $$("button",L.seg).forEach(b=>b.setAttribute("aria-pressed",b.textContent===L.o[L.r]?"true":"false")); L.seg.className="seg ok korrigiert"; $$("button",L.seg).forEach(b=>b.disabled=true);} }); fertig3(true); return; }
+    gestuft(box,att,`Lücke ${erste+1}: `+LUECKEN[erste].h1,`Lücke ${erste+1}: `+LUECKEN[erste].h2,"");
+  }},"Antwort prüfen");
+  k.append(liste,h("div",{class:"aktionen"},pr),box);
+  function fertig3(geloest){
+    notiere(3,geloest?3:att); pr.remove();
+    zeige(box,geloest?"loesung":"ok",geloest?"Lösung":"Richtig – das ist die wichtigste Regel für das Buchen",
+      "<b>Mehrungen stehen auf der Seite des Anfangsbestands, Minderungen auf der Gegenseite.</b> Der Schlussbestand steht bei den Minderungen. Das Passivkonto ist das Spiegelbild des Aktivkontos.",
+      "Du musst dir also nur merken: Aktivkonto → Anfangsbestand im Soll. Passivkonto → Anfangsbestand im Haben. Alles andere kannst du daraus ableiten.");
+    box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},weiterKnopf("Weiter: Welche Seite?",naechsteStation)));
+  }
+}
+
+/* --- Station 4: Welche Seite? --- */
+const VORGANG={AB:"Anfangsbestand",M:"Mehrung",N:"Minderung",SB:"Schlussbestand"};
+function erzeugeRunde(){
+  const alle=Object.keys(K); const r=[]; let letzt=null;
+  const vg=shuffle(["M","M","M","N","N","N","M","N","AB","SB"]);
+  for(let i=0;i<10;i++){ let k; do{ k=pick(alle);}while(k===letzt); letzt=k; r.push({k,v:vg[i]}); }
+  // mindestens 3 Passivkonten
+  let p=r.filter(x=>K[x.k].art==="P").length; let i=0;
+  while(p<3 && i<10){ if(K[r[i].k].art==="A"){ r[i].k=pick(PASSIV); p++; } i+=3; }
+  return r;
+}
+function richtigeSeite(k,v){ const ab=K[k].art==="A"?"S":"H", geg=ab==="S"?"H":"S"; return (v==="AB"||v==="M")?ab:geg; }
+function stationSeite(){
+  const k=stationsKarte(4,"Welche Seite?","Training");
+  k.append(h("p",null,"Entscheide für jeden Vorgang, auf welcher Kontoseite er steht. Leite es immer ab: Kontenart → Seite des Anfangsbestands → Seite des Vorgangs."));
+  const bereich=h("div"); k.append(bereich);
+  let runde=erzeugeRunde(), idx=0, ersteOk=0;
+  function frage(){
+    const it=runde[idx]; let att=0;
+    const box=h("div");
+    const seg=h("div",{class:"seg gross"});
+    const loes=richtigeSeite(it.k,it.v);
+    ["S","H"].forEach(s=>seg.append(h("button",{type:"button",class:s.toLowerCase(),"aria-pressed":"false",onclick:e=>antwort(s,e.currentTarget)},SEITE[s])));
+    bereich.replaceChildren(
+      h("p",{class:"klein"},`Aufgabe ${idx+1} von ${runde.length}`),
+      h("div",{class:"gv"},h("span",{class:"nr"},"Konto · Vorgang"),`${K[it.k].t} · ${VORGANG[it.v]}`),
+      h("p",{class:"frage"},"Auf welcher Seite des Kontos steht das?"),seg,box);
+    const art=K[it.k].art, abS=art==="A"?"Soll":"Haben";
+    function antwort(s,btn){
+      if(seg.classList.contains("ok")) return;
+      $$("button",seg).forEach(b=>b.setAttribute("aria-pressed",b===btn?"true":"false"));
+      if(s===loes){
+        seg.className="seg gross ok"; $$("button",seg).forEach(b=>b.disabled=true);
+        if(att===0) ersteOk++;
+        notiere(4,att);
+        const kette=`${K[it.k].t} ist ein <b>${ART[art]}</b> → Anfangsbestand im <b>${abS}</b>`+(it.v==="AB"?".":` → ${VORGANG[it.v]} im <b>${SEITE[loes]}</b>.`);
+        zeige(box,"ok","Richtig",kette);
+        const letzte=idx===runde.length-1;
+        box.append(h("div",{class:"aktionen",style:"margin-top:.6rem"},weiterKnopf(letzte?"Runde auswerten":"Nächste Aufgabe",()=>{ if(letzte) auswerten(); else { idx++; frage(); } })));
+        box.querySelector("button").focus();
+      } else {
+        att++; seg.className="seg gross fehler";
+        const regel=(it.v==="AB"||it.v==="M")?"Anfangsbestand und Mehrungen stehen auf derselben Seite.":"Minderungen und Schlussbestand stehen auf der Gegenseite des Anfangsbestands.";
+        if(att>=3){ seg.className="seg gross"; zeige(box,"loesung","Lösung",`${K[it.k].t} ist ein ${ART[art]} → Anfangsbestand im ${abS} → ${VORGANG[it.v]} im <b>${SEITE[loes]}</b>. Tippe jetzt die richtige Seite an.`); }
+        else gestuft(box,att,`Ist ${K[it.k].t} ein Aktiv- oder ein Passivkonto? Denk an die Bilanz.`,`${K[it.k].t} ist ein ${ART[art]}: Der Anfangsbestand steht im ${abS}. ${regel}`,"");
+      }
+    }
+  }
+  function auswerten(){
+    bereich.replaceChildren(
+      h("div",{class:"box ok"},h("p",{class:"label"},"Runde geschafft"),h("p",null,`${ersteOk} von ${runde.length} Aufgaben hast du im ersten Versuch richtig gelöst.`),
+      h("p",null,ersteOk>=9?"Sehr sicher – weiter zur letzten Station.":"Tipp: Mach noch eine Runde, bis du fast alles im ersten Versuch schaffst.")),
+      h("div",{class:"aktionen",style:"margin-top:.7rem"},
+        h("button",{class:ersteOk>=9?"zweit":"primaer",type:"button",onclick:()=>{runde=erzeugeRunde(); idx=0; ersteOk=0; frage();}},"Noch eine Runde"),
+        h("button",{class:ersteOk>=9?"primaer":"zweit",type:"button",onclick:naechsteStation},"Weiter: Konto lesen")));
+  }
+  frage();
+}
+
+/* --- Station 5: Konto lesen --- */
+function erzeugeLesekonto(art){
+  const ab=art==="A"?betrag(5000,40000,1000,0):betrag(20000,90000,1000,0);
+  const n=ri(3,4); const posten=[]; let bestand=ab;
+  for(let i=0;i<n;i++){
+    let mehr=RNG()<.5; const b=betrag(300,Math.min(ab/3,9000),50,.3);
+    if(!mehr && bestand-b<0) mehr=true;
+    bestand+= mehr?b:-b;
+    posten.push({b,mehr,seite:seiteVon(art,mehr)});
+  }
+  if(posten.every(p=>p.mehr)) { posten[n-1].mehr=false; posten[n-1].seite=seiteVon(art,false); }
+  if(posten.every(p=>!p.mehr)) { posten[0].mehr=true; posten[0].seite=seiteVon(art,true); }
+  return {art,ab,posten};
+}
+function stationLesen(){
+  const k=stationsKarte(5,"Ein Konto lesen","Transfer");
+  k.append(h("p",null,"Du siehst ein Konto ohne Namen. Nur der Anfangsbestand (AB) ist gekennzeichnet. Finde heraus, was für ein Konto es ist und was die einzelnen Beträge bedeuten."));
+  const bereich=h("div"); k.append(bereich);
+  const arten=shuffle(["A","P"]).concat([pick(["A","P"])]);
+  let nr=0;
+  function runde(){
+    const L=erzeugeLesekonto(arten[nr]);
+    const soll=[], haben=[];
+    (L.art==="A"?soll:haben).push({ab:true,b:L.ab});
+    L.posten.forEach((p,i)=>(p.seite==="S"?soll:haben).push(Object.assign({i},p)));
+    const zeilen=Math.max(soll.length,haben.length);
+    const tb=h("tbody");
+    for(let r=0;r<zeilen;r++){
+      const z=x=>x?[h("td",{class:"txt"},x.ab?h("span",{class:"fix"},"AB"):h("span",{class:"fix klein"},String.fromCharCode(65+x.i)+")")),h("td",null,h("span",{class:"fix r"},eur(x.b)))]:[h("td",{class:"txt"}),h("td")];
+      const [a,b]=z(soll[r]); const [c,d]=z(haben[r]); b.classList.add("sl");
+      tb.append(h("tr",null,a,b,c,d));
+    }
+    const konto=h("div",{class:"tk-wrap"},h("div",{class:"tk-kopf"},h("span",{class:"s"},"S"),h("span",{class:"n"},"Konto ?"),h("span",{class:"h"},"H")),h("table",{class:"tkonto"},tb));
+    // Fragen
+    const segArt=h("div",{class:"seg"}); let wArt=null;
+    [["A","Aktivkonto"],["P","Passivkonto"]].forEach(([v,t])=>segArt.append(h("button",{type:"button","aria-pressed":"false",onclick:e=>{ if(segArt.classList.contains("ok"))return; wArt=v; segArt.classList.remove("fehler"); $$("button",segArt).forEach(b=>b.setAttribute("aria-pressed",b===e.currentTarget?"true":"false"));}},t)));
+    const postenFragen=h("div",{class:"posten"}); const wahl={};
+    L.posten.forEach((p,i)=>{
+      const seg=h("div",{class:"seg"});
+      [[true,"Mehrung"],[false,"Minderung"]].forEach(([v,t])=>seg.append(h("button",{type:"button","aria-pressed":"false",onclick:e=>{ if(seg.classList.contains("ok"))return; wahl[i]=v; seg.classList.remove("fehler"); $$("button",seg).forEach(b=>b.setAttribute("aria-pressed",b===e.currentTarget?"true":"false"));}},t)));
+      p.seg=seg;
+      postenFragen.append(h("div",{class:"postenzeile"},h("span",null,`${String.fromCharCode(65+i)}) ${eur(p.b)} im ${SEITE[p.seite]}`),seg));
+    });
+    const box=h("div"); let att=0;
+    const pr=h("button",{class:"primaer",type:"button",onclick:pruefen},"Antwort prüfen");
+    bereich.replaceChildren(h("p",{class:"klein"},`Konto ${nr+1} von ${arten.length}`),konto,
+      h("p",{class:"frage"},"a) Ist das ein Aktiv- oder ein Passivkonto?"),segArt,
+      h("p",{class:"frage"},"b) Ist der jeweilige Betrag eine Mehrung oder eine Minderung?"),postenFragen,
+      h("div",{class:"aktionen"},pr),box);
+    function pruefen(){
+      if(!wArt||L.posten.some((p,i)=>wahl[i]==null)){ zeige(box,"info","Noch nicht vollständig","Beantworte a) und alle Zeilen in b)."); return; }
+      let fehlerArt=wArt!==L.art, fehlerPosten=[];
+      segArt.className="seg "+(fehlerArt?"fehler":"ok");
+      L.posten.forEach((p,i)=>{ const ok=wahl[i]===p.mehr; p.seg.className="seg "+(ok?"ok":"fehler"); if(!ok) fehlerPosten.push(i); });
+      if(!fehlerArt && !fehlerPosten.length){ fertig(false); return; }
+      att++;
+      const abS=L.art==="A"?"Soll":"Haben";
+      if(att>=3){
+        if(fehlerArt){ $$("button",segArt).forEach(b=>b.setAttribute("aria-pressed",b.textContent===ART[L.art]?"true":"false")); segArt.className="seg ok korrigiert"; }
+        L.posten.forEach((p,i)=>{ if(wahl[i]!==p.mehr){ $$("button",p.seg).forEach(b=>b.setAttribute("aria-pressed",b.textContent===(p.mehr?"Mehrung":"Minderung")?"true":"false")); p.seg.className="seg ok korrigiert"; } });
+        fertig(true); return;
+      }
+      if(fehlerArt) gestuft(box,att,"Woran erkennst du die Kontenart? Schau, auf welcher Seite der Anfangsbestand steht.",`Der AB steht im ${abS}. Bei welcher Kontenart steht der Anfangsbestand im ${abS}?`,"");
+      else gestuft(box,att,`Vergleiche jeden Betrag mit der Seite des Anfangsbestands.`,`Der AB steht im ${abS}. Beträge auf derselben Seite sind Mehrungen, Beträge auf der Gegenseite sind Minderungen.`,"");
+    }
+    function fertig(geloest){
+      notiere(5,geloest?3:att); pr.remove(); $$("button",bereich).forEach(b=>{ if(b.closest(".seg")) b.disabled=true; });
+      const abS=L.art==="A"?"Soll":"Haben";
+      const bsp=L.art==="A"?pick(["Kasse","Bank","Maschinen","Fuhrpark"]):pick(["Darlehen","Verbindlichkeiten aLL"]);
+      zeige(box,geloest?"loesung":"ok",geloest?"Lösung":"Richtig gelesen",`Der AB steht im ${abS} → <b>${ART[L.art]}</b> (zum Beispiel ${bsp}). Beträge im ${abS} sind Mehrungen, Beträge auf der anderen Seite sind Minderungen.`);
+      const letzte=nr===arten.length-1;
+      box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},weiterKnopf(letzte?"Übung abschließen":"Nächstes Konto",()=>{ if(letzte) naechsteStation(); else { nr++; runde(); } })));
+    }
+  }
+  runde();
+}
+
+/* --- Ende --- */
+function ende(){
+  baueKopf();
+  const k=$("#aufgabe");
+  const zaehl=st=>{ const e=protokoll.filter(p=>p.station===st); return [e.filter(p=>p.att===0).length, e.length]; };
+  const tb=h("tbody");
+  STATIONEN.forEach((n,i)=>{ const [a,b]=zaehl(i+1); tb.append(h("tr",null,h("td",null,(i+1)+". "+n),h("td",{class:"r"},`${a} von ${b}`))); });
+  k.replaceChildren(
+    h("p",{class:"kicker"},"Geschafft"),
+    h("h2",null,"Du kennst jetzt den Aufbau der Konten"),
+    h("div",{class:"box regel"},h("p",{class:"label"},"Das Wichtigste"),
+      h("p",{html:"<b>Aktivkonto:</b> Anfangsbestand und Mehrungen im Soll – Minderungen und Schlussbestand im Haben."}),
+      h("p",{html:"<b>Passivkonto:</b> Anfangsbestand und Mehrungen im Haben – Minderungen und Schlussbestand im Soll."}),
+      h("p",{html:"Merksatz: <b>Mehrungen stehen auf der Seite des Anfangsbestands.</b>"})),
+    h("h3",null,"Deine Übersicht"),
+    h("table",{class:"bilanz"},h("thead",null,h("tr",null,h("th",null,"Station"),h("th",{class:"r"},"im ersten Versuch richtig"))),tb),
+    h("div",{class:"aktionen"},
+      h("a",{class:"primaer",href:"fragenschema.html"},"Weiter mit Übung 2: Fragenschema"),
+      h("button",{class:"zweit",type:"button",onclick:()=>{neuerFall(zufallsSeed());}},"Noch einmal mit neuen Beispielen")));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function station(){
+  baueKopf();
+  [()=>stationKonto("A"),()=>stationKonto("P"),stationMerksatz,stationSeite,stationLesen][akt]();
+}
+function neuerFall(seed){
+  RNG=mulberry32(seed*7919+17);
+  const bilanzKonten=["GuG","MA","FP","BA","KS","EK","DA","VB"];
+  F={seed, bilanzKonten, ab:erzeugeBilanz(bilanzKonten), beispiel:{A:pick(["KS","BA","MA","FP"]),P:pick(["DA","VB"])}};
+  akt=0; fertig=new Set(); protokoll=[];
+  setzeHash(seed); $("#fallnr").textContent=seed;
+  station();
+}
+neuerFall(startSeed());
+
+</script>
+</body>
+</html>

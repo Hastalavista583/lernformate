@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Vom Grundbuch ins Hauptbuch</title>
+<style>
+:root{
+  --bg:#f3f8fc; --surface:#ffffff; --ink:#1f3347; --muted:#5b7186; --line:#d5e3ee;
+  --head1:#e2f1fb; --head2:#e6f7ef;
+  --accent:#1670b0; --accent-ink:#ffffff; --accent-soft:#e3f0fa;
+  --teal:#0f8f7a; --sun:#e8a21a; --sun-soft:#fff3d6;
+  --soll:#1c63b8; --soll-bg:#e4eefb; --haben:#b35a00; --haben-bg:#fdeedd;
+  --ok:#1d7f49; --ok-bg:#e2f5e9; --warn:#7f5500; --warn-bg:#fff6db; --warn-strong:#ffe8a8; --bad:#bb3326; --bad-bg:#fdebe8; --info-bg:#edf5fc;
+  --font:"Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root{
+  --bg:#0f1b26; --surface:#172735; --ink:#e3edf5; --muted:#9db2c5; --line:#2a4257;
+  --head1:#15293a; --head2:#13302a;
+  --accent:#62b6ee; --accent-ink:#06202f; --accent-soft:#1b3448;
+  --teal:#4fd1b5; --sun:#f5c25a; --sun-soft:#3a2f12;
+  --soll:#7db4f5; --soll-bg:#16304d; --haben:#f2a65a; --haben-bg:#3b2714;
+  --ok:#62d19a; --ok-bg:#123222; --warn:#f2c46b; --warn-bg:#302610; --warn-strong:#433410; --bad:#ff958a; --bad-bg:#3b1a16; --info-bg:#1a2e40;
+  color-scheme: dark; }}
+*{box-sizing:border-box}
+html,body{margin:0; max-width:100%; overflow-x:clip}
+body{background:var(--bg); color:var(--ink); font:17px/1.5 var(--font); padding-bottom:40px}
+h1,h2,h3{margin:0; line-height:1.2; text-wrap:balance}
+h2{font-size:1.4rem} h3{font-size:1.12rem}
+p{margin:.5rem 0}
+button{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+[hidden]{display:none !important}
+
+header{background:linear-gradient(100deg,var(--head1),var(--head2)); border-bottom:1px solid var(--line); padding:.7rem clamp(14px,3vw,32px); display:flex; flex-wrap:wrap; gap:.6rem 1.5rem; align-items:center; justify-content:space-between}
+.marke small{display:block; font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700}
+.marke h1{font-size:1.35rem; color:var(--accent)}
+#pfad{list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0}
+#pfad button{min-width:44px; height:44px; border-radius:12px; border:2px solid var(--line); background:var(--surface); color:var(--muted); font-weight:700; padding:0 .6rem; font-size:.9rem}
+#pfad button:not(:disabled){cursor:pointer}
+#pfad button:not(:disabled):hover{border-color:var(--accent)}
+#pfad button:disabled{opacity:.5}
+#pfad li.aktiv button{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
+#pfad li.fertig button{background:var(--teal); border-color:var(--teal); color:#fff}
+.status{display:flex; gap:1.2rem; align-items:center; font-variant-numeric:tabular-nums}
+.status .lbl{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; display:block; font-weight:700}
+.status .wert{font-size:1.15rem; font-weight:700}
+
+main{max-width:1340px; margin:0 auto; padding:clamp(12px,2.5vw,28px)}
+.karte{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:clamp(14px,2.5vw,26px)}
+.aufgabe{display:flex; flex-direction:column; gap:.8rem; border-top:6px solid var(--accent); min-width:0}
+.kicker{font-size:.8rem; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); font-weight:700; margin:0}
+.kopfzeile{display:flex; justify-content:space-between; align-items:center; gap:.5rem 1rem; flex-wrap:wrap}
+.pill{font-size:.78rem; font-weight:700; padding:.15rem .65rem; border-radius:99px; background:var(--accent-soft); color:var(--accent); white-space:nowrap}
+.frage{font-size:1.08rem; font-weight:600; max-width:70ch; margin:.2rem 0}
+.klein{font-size:.88rem; color:var(--muted)}
+.gv{border:2px solid var(--sun); background:var(--sun-soft); border-radius:12px; padding:.8rem 1rem; font-size:1.1rem; font-weight:600}
+.gv .nr{display:block; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+
+.aktionen{display:flex; align-items:center; gap:.7rem 1rem; flex-wrap:wrap}
+.primaer{background:var(--accent); color:var(--accent-ink); border:0; border-radius:10px; min-height:48px; padding:.6rem 1.3rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center}
+.primaer:hover{filter:brightness(1.08)}
+.primaer:disabled{opacity:.45; cursor:default; filter:none}
+.zweit{background:var(--surface); color:var(--accent); border:2px solid var(--accent); border-radius:10px; min-height:48px; padding:.5rem 1.1rem; font-weight:700; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center}
+.zweit:hover{background:var(--accent-soft)}
+.box{border-radius:10px; padding:.75rem 1rem; border-left:5px solid}
+.box p{margin:.3rem 0}
+.box .label{font-weight:700; margin:0}
+.box.ok{background:var(--ok-bg); border-color:var(--ok)} .box.ok .label{color:var(--ok)}
+.box.hinweis{background:var(--warn-bg); border-color:var(--warn)} .box.hinweis.stark{background:var(--warn-strong)} .box.hinweis .label{color:var(--warn)}
+.box.loesung{background:var(--bad-bg); border-color:var(--bad)} .box.loesung .label{color:var(--bad)}
+.box.info{background:var(--info-bg); border-color:var(--accent)} .box.info .label{color:var(--accent)}
+.box.regel{background:var(--info-bg); border-color:var(--teal)} .box.regel .label{color:var(--teal)}
+.versuche{color:var(--muted); font-size:.9rem}
+
+/* Auswahlknöpfe */
+.seg{display:flex; flex-wrap:wrap; gap:6px}
+.seg button,.chip{min-height:44px; padding:.3rem .8rem; border:2px solid var(--line); background:var(--surface); border-radius:10px; cursor:pointer; font-weight:600; line-height:1.2}
+.seg button:hover:not(:disabled),.chip:hover:not(:disabled){border-color:var(--accent)}
+.seg button[aria-pressed="true"],.chip[aria-pressed="true"]{border-color:var(--accent); background:var(--accent-soft); color:var(--accent)}
+.seg button:disabled,.chip:disabled{cursor:default}
+.seg.ok button[aria-pressed="true"],.chip.ok{border-color:var(--ok) !important; background:var(--ok-bg) !important; color:var(--ok) !important}
+.seg.fehler button[aria-pressed="true"],.chip.fehler{border-color:var(--bad) !important; background:var(--bad-bg) !important; color:var(--bad) !important}
+.seg.korrigiert button[aria-pressed="true"],.chip.korrigiert{border-style:dashed !important}
+.seg button.s{color:var(--soll)} .seg button.h{color:var(--haben)}
+
+input.betrag,input.text{font:inherit; font-size:16px; font-variant-numeric:tabular-nums; min-height:44px; padding:.25rem .5rem; border:2px solid var(--line); border-radius:8px; background:var(--surface); color:var(--ink); width:100%; min-width:0}
+input.betrag{text-align:right}
+input.betrag:focus,input.text:focus{border-color:var(--accent); outline:none}
+input:disabled{background:transparent; border-color:transparent; color:var(--ink); opacity:1; -webkit-text-fill-color:var(--ink)}
+input.gesperrt:disabled{border:2px dashed var(--line); background:repeating-linear-gradient(135deg,transparent 0 6px,var(--accent-soft) 6px 8px)}
+input.ok{border-color:var(--ok) !important; background:var(--ok-bg) !important}
+input.fehler{border-color:var(--bad) !important; background:var(--bad-bg) !important}
+input.korrigiert{border-color:var(--bad) !important; border-style:dashed !important}
+
+/* T-Konto */
+.tkonto{border-collapse:collapse; width:100%; table-layout:fixed; font-variant-numeric:tabular-nums}
+.tkonto caption{caption-side:top; padding:0}
+.tk-kopf{display:grid; grid-template-columns:auto 1fr auto; align-items:end; border-bottom:2px solid var(--ink); padding:0 .2rem .15rem; font-weight:700}
+.tk-kopf .s{color:var(--soll)} .tk-kopf .h{color:var(--haben)} .tk-kopf .n{text-align:center}
+.tkonto td{padding:2px 4px; border-bottom:1px dotted var(--line); height:46px; vertical-align:middle}
+.tkonto td.sl{border-right:2px solid var(--ink)}
+.tkonto td.txt{width:36%}
+.tkonto .fix{display:block; padding:0 .35rem}
+.tkonto .fix.r{text-align:right}
+
+/* Schublade für Unterlagen */
+.layout{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(14px,2.5vw,26px); align-items:start}
+.mappe{position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto}
+.mappe-zu,.fab{display:none}
+@media (max-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .mappe{position:fixed; top:0; right:0; bottom:0; width:min(560px,100%); max-height:none; z-index:60; border-radius:0; transform:translateX(105%); transition:transform .25s; box-shadow:-8px 0 30px rgba(0,0,0,.2)}
+  .mappe.offen{transform:none}
+  .mappe-zu{display:inline-flex; margin-bottom:.6rem}
+  .fab{display:inline-flex; position:fixed; right:14px; bottom:14px; z-index:50; box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .schleier{position:fixed; inset:0; background:rgba(0,0,0,.3); z-index:55}
+  body{padding-bottom:90px}
+}
+@media (max-width:600px){
+  body{font-size:16px}
+  header{padding:.6rem 12px}
+  #pfad{order:3; width:100%}
+  .marke h1{font-size:1.15rem}
+}
+.bilanz{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:.95rem}
+.bilanz th{text-align:left; border-bottom:2px solid var(--ink); padding:.2rem .3rem}
+.bilanz th.r,.bilanz td.r{text-align:right}
+.bilanz td{padding:.2rem .3rem; border-bottom:1px dotted var(--line)}
+.bilanz td.mitte{border-right:2px solid var(--ink)}
+.bilanz tr.summe td{border-top:2px solid var(--ink); border-bottom:3px double var(--ink); font-weight:700}
+.bilanz .gruppe{font-weight:700; color:var(--muted); font-size:.85rem}
+.tabwrap{overflow-x:auto}
+.bilanz2{display:grid; grid-template-columns:1fr 1fr}
+.bilanz2 .bilanz:first-child{border-right:2px solid var(--ink)}
+.bilanz2 .bilanz th{text-align:left}
+.bilanz2 .bilanz:last-child th{text-align:right}
+@media (max-width:600px){ .bilanz2{grid-template-columns:1fr; gap:.8rem} .bilanz2 .bilanz:first-child{border-right:0} .bilanz2 .bilanz:last-child th{text-align:left} .bilanz2 tr.leerzeile{display:none} }
+#fehlerbox{position:fixed; left:8px; right:8px; bottom:8px; background:var(--bad-bg); color:var(--bad); border:2px solid var(--bad); border-radius:10px; padding:.6rem .9rem; z-index:99; font-weight:700}
+footer{max-width:1340px; margin:0 auto; padding:0 clamp(12px,2.5vw,28px) 20px; color:var(--muted); font-size:.85rem}
+footer a{color:var(--accent)}
+
+.hb-layout{display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.35fr); gap:clamp(14px,2.2vw,24px); align-items:start}
+.steuer{position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto}
+.hauptbuch{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px}
+.konto{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.55rem .6rem .4rem; min-width:0}
+.konto.markiert{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
+.tkonto col.c-txt{width:38%} .tkonto col.c-bet{width:62%}
+.tkonto{table-layout:fixed}
+.tkonto td{height:44px; padding:2px 3px}
+.tkonto td.txt input{font-size:16px; padding:.2rem .3rem}
+.tkonto .fix{font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tkonto .fix.neu{font-weight:700}
+.tkonto .fix.korr{color:var(--bad)}
+.tk-kopf .n{font-size:.98rem}
+.kmsg:empty{display:none}
+.kmsg{margin-top:.35rem; font-size:.9rem; border-radius:8px; padding:.4rem .6rem}
+.kmsg.fehler{background:var(--bad-bg); color:var(--ink); border-left:4px solid var(--bad)}
+.kmsg.info{background:var(--info-bg); border-left:4px solid var(--accent)}
+.gb{border:1px solid var(--line); border-radius:10px; padding:.35rem .7rem; font-variant-numeric:tabular-nums}
+.gb-kopf,.gb-z{display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:.4rem}
+.gb-kopf{font-weight:700; font-size:.85rem; border-bottom:2px solid var(--ink); padding-bottom:.15rem}
+.gb-kopf .s,.gb-z .s{color:var(--soll); text-align:right} .gb-kopf .h,.gb-z .h{color:var(--haben); text-align:right}
+.gb-z{padding:.2rem 0}
+.gb-z .einr{padding-left:1.4rem}
+.gb-z .bt{font-weight:600}
+.gb-b{border-bottom:1px dotted var(--line); padding:.15rem 0}
+.gb-b:last-child{border-bottom:0}
+.gb-b.aktuell{background:var(--sun-soft); margin:0 -.7rem; padding:.15rem .7rem}
+.gb-b.spaeter{opacity:.55}
+.gb-b.fertig .gb-z:first-child span:first-child::after{content:" ✓"; color:var(--ok); font-weight:800}
+.pill2{background:var(--sun-soft); color:var(--warn)}
+.denk{border:2px dashed var(--teal); border-radius:12px; padding:.6rem .8rem; display:flex; flex-direction:column; gap:.35rem}
+.denk .label{font-weight:700; color:var(--teal); margin:0}
+.denkzeile{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem .8rem}
+.denk .satz{margin:0 0 .3rem; font-size:.93rem}
+.denk .satz:empty{display:none}
+details{border:1px solid var(--line); border-radius:10px; padding:.4rem .7rem}
+details summary{cursor:pointer; font-weight:600; min-height:36px; display:flex; align-items:center}
+details[open] summary{margin-bottom:.4rem}
+.verz td,.verz th{font-size:.88rem}
+.satzleiste{display:none}
+@media (max-width:1000px){
+  .hb-layout{grid-template-columns:minmax(0,1fr)}
+  .steuer{position:static; max-height:none}
+  .satzleiste:not([hidden]){display:block; position:sticky; top:0; z-index:40; background:var(--surface); border-bottom:2px solid var(--accent); box-shadow:0 4px 12px rgba(0,0,0,.08); padding:.35rem 12px}
+  .sl-inhalt{display:grid; grid-template-columns:1fr auto; gap:.2rem .6rem; align-items:center; max-width:760px; margin:0 auto}
+  .sl-schritt{grid-column:1/-1; font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted)}
+  .satzleiste .gb{padding:.1rem .4rem; font-size:.9rem; border:0}
+  .satzleiste .gb-kopf{display:none}
+  .klein-btn{min-height:44px; padding:.3rem .9rem}
+}
+@media (max-width:700px){
+  .hauptbuch{grid-template-columns:minmax(0,1fr)}
+}
+
+</style>
+</head>
+<body>
+<noscript><p style="padding:1rem;font-weight:700">Dieses Lernformat braucht JavaScript. Bitte öffne es über den Link bzw. QR-Code deiner Lehrkraft im Browser (z. B. Safari, Chrome oder Edge).</p></noscript>
+<header>
+  <div class="marke"><small>Rechnungswesen · Übung 3</small><h1>Vom Grundbuch ins Hauptbuch</h1></div>
+  <ol id="pfad" aria-label="Stationen"></ol>
+  <div class="status"><div><span class="lbl">Fall</span><span class="wert" id="fallnr">–</span></div></div>
+</header>
+<div id="satzleiste" class="satzleiste" aria-hidden="true"></div>
+<main class="hb-layout">
+  <section id="steuer" class="karte aufgabe steuer" aria-live="polite"></section>
+  <section id="hauptbuch" class="hauptbuch" aria-label="Hauptbuch"></section>
+</main>
+
+<footer>Übungsmodus: Es gibt keine Punkte. Hinweise kommen nach jedem Fehlversuch, die Lösung nach dem dritten. Es werden keine Daten gespeichert oder gesendet.</footer>
+<script>
+"use strict";
+window.addEventListener("error", function(e){
+  try{
+    var d=document.getElementById("fehlerbox");
+    if(!d){ d=document.createElement("div"); d.id="fehlerbox"; document.body.appendChild(d); }
+    d.textContent="Technischer Fehler: "+(e.message||"unbekannt")+" – bitte die Seite neu laden.";
+  }catch(_){}
+});
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+function h(tag, attrs, ...kids){
+  const e=document.createElement(tag);
+  if(attrs) for(const k in attrs){
+    const v=attrs[k];
+    if(v==null||v===false) continue;
+    if(k==="class") e.className=v;
+    else if(k==="html") e.innerHTML=v;
+    else if(k.startsWith("on")) e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k, v===true?"":v);
+  }
+  for(const k of kids.flat()){ if(k==null||k===false) continue; e.append(k.nodeType?k:document.createTextNode(String(k))); }
+  return e;
+}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let RNG=Math.random;
+const ri=(a,b)=>a+Math.floor(RNG()*(b-a+1));
+const pick=a=>a[Math.floor(RNG()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(RNG()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+/* Betrag zwischen a und b in Schritten von step; mit Wahrscheinlichkeit pc mit Cent-Anteil */
+function betrag(a,b,step,pc){
+  let v=ri(Math.ceil(a/step),Math.floor(b/step))*step;
+  if(pc && RNG()<pc){ v=v-step+pick([0.5,0.9,0.99,0.75,0.8,0.25,0.4,0.6])*step; v=Math.round(v*100)/100; if(v<a) v+=step; }
+  return Math.round(v*100)/100;
+}
+function eur(n){const neg=n<0;let c=Math.round(Math.abs(n)*100);const s=String(Math.floor(c/100)).replace(/\B(?=(\d{3})+(?!\d))/g,".");return (neg?"-":"")+s+","+String(c%100).padStart(2,"0");}
+function eurT(n){return eur(n)+" €";}
+function parseBetrag(s){
+  if(s==null) return null;
+  s=String(s).replace(/€|eur(o)?/gi,"").replace(/\s/g,"");
+  if(!s) return null;
+  if(s.includes(",")) s=s.replace(/\./g,"").replace(",",".");
+  else if(/^\d{1,3}(\.\d{3})+$/.test(s)) s=s.replace(/\./g,"");
+  const n=Number(s);
+  return isFinite(n)?Math.round(n*100)/100:NaN;
+}
+const gleich=(a,b)=>a!=null&&!isNaN(a)&&Math.abs(a-b)<0.0051;
+/* Eingabefeld für Beträge: formatiert beim Verlassen auf zwei Nachkommastellen */
+function betragFeld(attrs){
+  const i=h("input",Object.assign({class:"betrag",type:"text",inputmode:"decimal",autocomplete:"off",spellcheck:"false"},attrs||{}));
+  i.addEventListener("blur",()=>{const v=parseBetrag(i.value); if(v!=null&&!isNaN(v)) i.value=eur(v);});
+  return i;
+}
+
+/* ---------- Konten ---------- */
+const K={
+  GuG:{t:"Grundstücke und Gebäude", g:"Grundstücke u. Gebäude", abk:"GuG", art:"A", al:["gug","grundstückeundgebäude","grundstückeugebäude","grundstücke","gebäude","grundstückeugeb"]},
+  MA:{t:"Maschinen", g:"Maschinen", abk:"MA", art:"A", al:["ma","maschinen","maschine"]},
+  FP:{t:"Fuhrpark", g:"Fuhrpark", abk:"FP", art:"A", al:["fp","fuhrpark"]},
+  BGA:{t:"Betriebs- und Geschäftsausstattung", g:"BGA", abk:"BGA", art:"A", al:["bga","betriebsundgeschäftsausstattung","betriebsugeschäftsausstattung"]},
+  FO:{t:"Forderungen aLL", g:"Ford. aLL", abk:"Ford. aLL", art:"A", al:["fordall","ford","forderungen","forderungenall","forderungenauslieferungundleistung","forderungenauslul","fordalul","fordaull","fordaul"]},
+  BA:{t:"Bank", g:"Bank", abk:"BA", art:"A", al:["ba","bank","bk"]},
+  KS:{t:"Kasse", g:"Kasse", abk:"KS", art:"A", al:["ks","kasse","ka"]},
+  EK:{t:"Eigenkapital", g:"Eigenkapital", abk:"EK", art:"P", al:["ek","eigenkapital"]},
+  DA:{t:"Darlehen", g:"Darlehen", abk:"DA", art:"P", al:["da","darlehen"]},
+  VB:{t:"Verbindlichkeiten aLL", g:"Verb. aLL", abk:"Verb. aLL", art:"P", al:["verball","verb","verbindlichkeiten","verbindlichkeitenall","verbindlichkeitenauslieferungundleistung","verbindlichkeitenauslul","verbaull","verbalul","verbaul"]}
+};
+const AKTIV=["GuG","MA","FP","BGA","FO","BA","KS"], PASSIV=["EK","DA","VB"];
+const AV=["GuG","MA","FP","BGA"], UV=["FO","BA","KS"];
+const ART={A:"Aktivkonto",P:"Passivkonto"};
+const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9äöüß]/g,"");
+function kontoAusText(s){ const n=norm(s); if(!n) return null; for(const k in K) if(K[k].al.includes(n)) return k; return undefined; }
+/* Seite einer Bewegung: Aktiv+Mehrung = S; Aktiv+Minderung = H; Passiv umgekehrt */
+const seiteVon=(art,mehrung)=>((art==="A")===mehrung)?"S":"H";
+const SEITE={S:"Soll",H:"Haben"};
+
+/* ---------- Bilanz ---------- */
+function bilanzTabelle(ab, konten){
+  const akt=AKTIV.filter(k=>konten.includes(k)), pas=PASSIV.filter(k=>konten.includes(k));
+  const links=[], rechts=[];
+  const av=akt.filter(k=>AV.includes(k)), uv=akt.filter(k=>UV.includes(k));
+  if(av.length){ links.push(["I. Anlagevermögen",null,true]); av.forEach((k,i)=>links.push([(i+1)+". "+K[k].g,ab[k]])); }
+  if(uv.length){ links.push(["II. Umlaufvermögen",null,true]); uv.forEach((k,i)=>links.push([(i+1)+". "+K[k].g,ab[k]])); }
+  if(pas.includes("EK")){ rechts.push(["I. Eigenkapital",ab.EK]); }
+  const fk=pas.filter(k=>k!=="EK");
+  if(fk.length){ rechts.push(["II. Fremdkapital",null,true]); fk.forEach((k,i)=>rechts.push([(i+1)+". "+(k==="VB"?"Verbindlichkeiten aLL":K[k].g),ab[k]])); }
+  const sumA=akt.reduce((s,k)=>s+ab[k],0), sumP=pas.reduce((s,k)=>s+ab[k],0);
+  const seite=(titel,zeilen,summe,n)=>{
+    const tb=h("tbody");
+    for(let i=0;i<n;i++){ const z=zeilen[i]||["",null]; tb.append(h("tr",{class:zeilen[i]?"":"leerzeile"},h("td",{class:z[2]?"gruppe":""},z[0]),h("td",{class:"r"},z[1]!=null?eur(z[1]):""))); }
+    tb.append(h("tr",{class:"summe"},h("td"),h("td",{class:"r"},eur(summe))));
+    return h("table",{class:"bilanz"},h("thead",null,h("tr",null,h("th",{colspan:"2"},titel))),tb);
+  };
+  const n=Math.max(links.length,rechts.length);
+  return h("div",{class:"bilanz2"},seite("Aktiva",links,sumA,n),seite("Passiva",rechts,sumP,n));
+}
+function erzeugeBilanz(konten){
+  for(let t=0;t<500;t++){
+    const ab={};
+    const R={GuG:[150000,400000,10000],MA:[30000,120000,5000],FP:[30000,90000,5000],BGA:[15000,45000,1000],FO:[15000,60000,1000],BA:[20000,60000,1000],KS:[4000,12000,500],DA:[60000,200000,5000],VB:[25000,80000,1000]};
+    let sa=0, sp=0;
+    for(const k of konten){ if(k==="EK") continue; ab[k]=betrag(R[k][0],R[k][1],R[k][2]); if(K[k].art==="A") sa+=ab[k]; else sp+=ab[k]; }
+    if(konten.includes("EK")){ ab.EK=Math.round((sa-sp)*100)/100; if(ab.EK<0.2*sa) continue; }
+    return ab;
+  }
+  throw new Error("Bilanz nicht erzeugbar");
+}
+
+/* ---------- Geschäftsvorfälle ----------
+   Jede Vorlage liefert: text, s:[[konto,betrag]], hb:[[konto,betrag]], typ, w:{konto:"Begründung für Mehrung/Minderung"} */
+const FOLGE={BGA:["einen Drucker für die Buchhaltung","einen Bürostuhl","ein Regal für das Lager","einen Schreibtisch","einen Aktenschrank","einen Laptop für die Verwaltung","eine Telefonanlage"],
+  MA:["eine Schlagbohrmaschine","eine Drehmaschine","eine Fräsmaschine","eine Schweißanlage","eine Lackieranlage","eine Stanzmaschine"],
+  FP:["einen Lieferwagen","einen gebrauchten Opel Corsa","einen Transporter","einen Firmen-Pkw","einen Kleinbus"]};
+const gross=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ohneArtikel=s=>s.replace(/^(einen|eine|ein) /,"");
+const AUSWAHL={BGA:"Büroausstattung",MA:"Maschine",FP:"Fahrzeug"};
+const VORLAGEN=[
+ /* Aktivtausch */
+ {k:["BGA","KS"], f(){const it=pick(FOLGE.BGA), b=betrag(150,2500,10,.5);
+   return {text:pick([`Barkauf: Wir kaufen ${it} für ${eurT(b)}.`,`Wir kaufen ${it} für ${eurT(b)} und bezahlen bar.`]), s:[["BGA",b]], hb:[["KS",b]], typ:"Aktivtausch",
+   w:{BGA:`„${gross(ohneArtikel(it))}“ gehört zur Betriebs- und Geschäftsausstattung – die BGA nimmt zu.`, KS:"„bar“: Das Geld geht aus der Kasse – der Kassenbestand sinkt."}};}},
+ {k:["MA","BA"], f(){const it=pick(FOLGE.MA), b=betrag(2000,40000,100,.3);
+   return {text:`Kauf ${it.replace(/^eine /,"einer ").replace(/^einen /,"eines ")} für ${eurT(b)}, Bezahlung per Banküberweisung.`, s:[["MA",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{MA:"Eine Maschine kommt hinzu – der Bestand an Maschinen steigt.", BA:"„per Banküberweisung“: Das Geld geht vom Bankkonto ab."}};}},
+ {k:["FP","BA"], f(){const it=pick(FOLGE.FP), b=betrag(8000,45000,500,.2);
+   return {text:`Wir kaufen ${it} für ${eurT(b)}. Der Betrag wird per Banküberweisung bezahlt.`, s:[["FP",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{FP:"Ein Fahrzeug kommt hinzu – der Fuhrpark wird größer.", BA:"Banküberweisung: Das Bankguthaben sinkt."}};}},
+ {k:["KS","BA"], f(){const b=betrag(200,3000,50,.2);
+   return {text:pick([`Wir heben ${eurT(b)} vom Bankkonto ab und legen das Geld in die Kasse.`,`Barabhebung vom Bankkonto: ${eurT(b)}.`]), s:[["KS",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{KS:"Das abgehobene Geld kommt in die Kasse.", BA:"Das Geld wird vom Bankkonto abgehoben."}};}},
+ {k:["BA","KS"], f(){const b=betrag(200,3000,50,.2);
+   return {text:pick([`Bareinzahlung von ${eurT(b)} aus der Kasse auf das Bankkonto.`,`Wir zahlen ${eurT(b)} aus der Kasse auf unser Bankkonto ein.`]), s:[["BA",b]], hb:[["KS",b]], typ:"Aktivtausch",
+   w:{BA:"Das Geld wird auf dem Bankkonto gutgeschrieben.", KS:"Das Geld wird aus der Kasse genommen."}};}},
+ {k:["BA","FO"], f(){const b=betrag(500,12000,10,.4);
+   return {text:pick([`Ein Kunde begleicht eine Rechnung über ${eurT(b)} per Banküberweisung.`,`Laut Kontoauszug überweist uns ein Kunde ${eurT(b)} zum Ausgleich seiner Rechnung.`]), s:[["BA",b]], hb:[["FO",b]], typ:"Aktivtausch",
+   w:{BA:"Das Geld des Kunden kommt auf unser Bankkonto.", FO:"Der Kunde hat bezahlt – unsere Forderung an ihn ist weg."}};}},
+ {k:["KS","FO"], f(){const b=betrag(100,2000,10,.4);
+   return {text:`Ein Kunde bezahlt eine offene Rechnung über ${eurT(b)} bar.`, s:[["KS",b]], hb:[["FO",b]], typ:"Aktivtausch",
+   w:{KS:"Das Bargeld kommt in die Kasse.", FO:"Der Kunde hat bezahlt – die Forderung sinkt."}};}},
+ {k:["BA","FP"], f(){const b=betrag(2000,9000,100,.2);
+   return {text:`Verkauf eines gebrauchten Pkw aus unserem Fuhrpark für ${eurT(b)}. Der Käufer überweist den Betrag auf unser Bankkonto.`, s:[["BA",b]], hb:[["FP",b]], typ:"Aktivtausch",
+   w:{BA:"Der Käufer überweist – das Bankguthaben steigt.", FP:"Ein Pkw verlässt den Fuhrpark."}};}},
+ {k:["KS","MA"], f(){const b=betrag(500,3000,50,.2);
+   return {text:`Wir verkaufen eine alte Maschine für ${eurT(b)} gegen Barzahlung.`, s:[["KS",b]], hb:[["MA",b]], typ:"Aktivtausch",
+   w:{KS:"Der Käufer zahlt bar – das Geld kommt in die Kasse.", MA:"Die Maschine verlässt den Betrieb."}};}},
+ {k:["GuG","BA"], f(){const b=betrag(20000,80000,1000,0);
+   return {text:`Kauf eines Grundstücks für ${eurT(b)}; die Zahlung erfolgt per Banküberweisung.`, s:[["GuG",b]], hb:[["BA",b]], typ:"Aktivtausch",
+   w:{GuG:"Ein Grundstück kommt hinzu.", BA:"Banküberweisung: Das Bankguthaben sinkt."}};}},
+ /* Passivtausch */
+ {k:["VB","DA"], f(){const b=betrag(3000,40000,500,.1);
+   return {text:pick([`Umwandlung einer Verbindlichkeit aLL über ${eurT(b)} in ein Darlehen.`,`Ein Lieferant ist bereit, unsere offene Rechnung über ${eurT(b)} in ein langfristiges Darlehen umzuwandeln.`]), s:[["VB",b]], hb:[["DA",b]], typ:"Passivtausch",
+   w:{VB:"Die kurzfristige Schuld beim Lieferanten fällt weg.", DA:"Dafür entsteht eine langfristige Schuld – ein Darlehen."}};}},
+ /* Aktiv-Passiv-Mehrung */
+ {k:["BGA","VB"], f(){const it=pick(FOLGE.BGA), b=betrag(200,4000,10,.5);
+   return {text:pick([`Zielkauf: Wir kaufen ${it} für ${eurT(b)}.`,`Kauf von ${it.replace(/^einen /,"einem ").replace(/^eine /,"einer ").replace(/^ein /,"einem ")} für ${eurT(b)}; der Lieferant gewährt uns ein Zahlungsziel von 30 Tagen.`]), s:[["BGA",b]], hb:[["VB",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{BGA:`„${gross(ohneArtikel(it))}“ gehört zur Betriebs- und Geschäftsausstattung – die BGA nimmt zu.`, VB:"„Ziel“: Wir zahlen erst später – unsere Schulden beim Lieferanten steigen."}};}},
+ {k:["MA","VB"], f(){const it=pick(FOLGE.MA), b=betrag(1000,30000,100,.3);
+   return {text:`Zielkauf ${it.replace(/^eine /,"einer ").replace(/^einen /,"eines ")} für ${eurT(b)}.`, s:[["MA",b]], hb:[["VB",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{MA:"Eine Maschine kommt hinzu.", VB:"„Zielkauf“: Die Rechnung ist noch offen – die Verbindlichkeiten steigen."}};}},
+ {k:["FP","VB"], f(){const it=pick(FOLGE.FP), b=betrag(5000,40000,500,.2);
+   return {text:`Wir kaufen ${it} für ${eurT(b)}. Die Rechnung gewährt uns ein Zahlungsziel von 30 Tagen.`, s:[["FP",b]], hb:[["VB",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{FP:"Ein Fahrzeug kommt hinzu.", VB:"Zahlungsziel: Wir zahlen später – die Verbindlichkeiten steigen."}};}},
+ {k:["BA","DA"], f(){const b=betrag(10000,80000,1000,0);
+   return {text:`Wir nehmen bei unserer Hausbank ein Darlehen über ${eurT(b)} auf. Der Betrag wird unserem Bankkonto gutgeschrieben.`, s:[["BA",b]], hb:[["DA",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{BA:"Das Geld wird dem Bankkonto gutgeschrieben.", DA:"Wir haben jetzt mehr Schulden bei der Bank – das Darlehen steigt."}};}},
+ {k:["BA","EK"], f(){const b=betrag(5000,30000,500,0);
+   return {text:`Der Inhaber zahlt ${eurT(b)} aus seinem Privatvermögen auf das Geschäftskonto ein.`, s:[["BA",b]], hb:[["EK",b]], typ:"Aktiv-Passiv-Mehrung",
+   w:{BA:"Das Geld kommt auf das Bankkonto.", EK:"Der Inhaber bringt eigenes Geld ein – das Eigenkapital steigt."}};}},
+ /* Aktiv-Passiv-Minderung */
+ {k:["VB","BA"], f(){const b=betrag(500,15000,10,.4);
+   return {text:pick([`Bezahlung einer Lieferantenrechnung über ${eurT(b)} per Banküberweisung.`,`Wir überweisen einem Lieferanten ${eurT(b)} zum Ausgleich seiner Rechnung.`]), s:[["VB",b]], hb:[["BA",b]], typ:"Aktiv-Passiv-Minderung",
+   w:{VB:"Die Rechnung ist bezahlt – die Schuld beim Lieferanten ist weg.", BA:"Banküberweisung: Das Bankguthaben sinkt."}};}},
+ {k:["VB","KS"], f(){const b=betrag(100,2000,10,.4);
+   return {text:`Wir bezahlen die Rechnung eines Lieferanten über ${eurT(b)} bar.`, s:[["VB",b]], hb:[["KS",b]], typ:"Aktiv-Passiv-Minderung",
+   w:{VB:"Die Rechnung ist bezahlt – die Verbindlichkeit fällt weg.", KS:"„bar“: Das Geld geht aus der Kasse."}};}},
+ {k:["DA","BA"], f(){const b=betrag(2000,20000,500,0);
+   return {text:`Tilgung eines Darlehens: ${eurT(b)} werden von unserem Bankkonto abgebucht.`, s:[["DA",b]], hb:[["BA",b]], typ:"Aktiv-Passiv-Minderung",
+   w:{DA:"Tilgung heißt: Wir zahlen das Darlehen zurück – die Schuld sinkt.", BA:"Der Betrag wird vom Bankkonto abgebucht."}};}},
+ /* zusammengesetzte Buchungssätze */
+ {k:["VB","BA","KS"], drei:true, f(){const a=betrag(500,6000,50,.3), c=betrag(100,800,10,.3), t=Math.round((a+c)*100)/100;
+   return {text:`Ausgleich einer Lieferrechnung über ${eurT(t)} durch Banküberweisung ${eurT(a)} und bar ${eurT(c)}.`, s:[["VB",t]], hb:[["BA",a],["KS",c]], typ:"Aktiv-Passiv-Minderung (zusammengesetzt)",
+   w:{VB:"Die Lieferrechnung wird ganz bezahlt – die Verbindlichkeit sinkt.", BA:"Ein Teil wird überwiesen – das Bankguthaben sinkt.", KS:"Ein Teil wird bar bezahlt – der Kassenbestand sinkt."}};}},
+ {k:["BA","KS","FO"], drei:true, f(){const a=betrag(500,6000,50,.3), c=betrag(100,800,10,.3), t=Math.round((a+c)*100)/100;
+   return {text:`Ein Kunde bezahlt seine Rechnung über ${eurT(t)}: ${eurT(a)} per Banküberweisung und ${eurT(c)} bar.`, s:[["BA",a],["KS",c]], hb:[["FO",t]], typ:"Aktivtausch (zusammengesetzt)",
+   w:{BA:"Ein Teil kommt per Überweisung auf das Bankkonto.", KS:"Ein Teil kommt bar in die Kasse.", FO:"Der Kunde hat die ganze Rechnung bezahlt – die Forderung sinkt."}};}},
+ {k:["KS","BA","FP"], drei:true, f(){const c=betrag(500,3000,100,0), a=betrag(500,5000,100,0), t=a+c;
+   return {text:`Verkauf eines gebrauchten Pkw aus unserem Fuhrpark an einen Mitarbeiter. ${eurT(c)} zahlt er bar, die restlichen ${eurT(a)} überweist er.`, s:[["KS",c],["BA",a]], hb:[["FP",t]], typ:"Aktivtausch (zusammengesetzt)",
+   w:{KS:"Ein Teil wird bar bezahlt – das Geld kommt in die Kasse.", BA:"Der Rest wird überwiesen – das Bankguthaben steigt.", FP:"Der Pkw verlässt den Fuhrpark."}};}},
+ {k:["MA","BA","VB"], drei:true, f(){const it=pick(FOLGE.MA), a=betrag(1000,8000,100,.2), c=betrag(2000,15000,100,.2), t=Math.round((a+c)*100)/100;
+   return {text:`Kauf ${it.replace(/^eine /,"einer ").replace(/^einen /,"eines ")} für ${eurT(t)}. ${eurT(a)} zahlen wir sofort per Banküberweisung, den Rest später (Zahlungsziel 30 Tage).`, s:[["MA",t]], hb:[["BA",a],["VB",c]], typ:"Aktivtausch und Aktiv-Passiv-Mehrung (zusammengesetzt)",
+   w:{MA:"Eine Maschine kommt hinzu – mit ihrem vollen Preis.", BA:"Ein Teil wird sofort überwiesen – das Bankguthaben sinkt.", VB:"Der Rest ist noch offen – die Verbindlichkeiten steigen."}};}},
+ {k:["BGA","KS","BA"], drei:true, f(){const it=pick(FOLGE.BGA), c=betrag(50,500,10,.4), a=betrag(300,3000,10,.4), t=Math.round((a+c)*100)/100;
+   return {text:`Wir kaufen ${it} für ${eurT(t)}. ${eurT(c)} zahlen wir bar, ${eurT(a)} per Banküberweisung.`, s:[["BGA",t]], hb:[["KS",c],["BA",a]], typ:"Aktivtausch (zusammengesetzt)",
+   w:{BGA:`„${gross(ohneArtikel(it))}“ kommt zur Betriebs- und Geschäftsausstattung hinzu – mit dem vollen Preis.`, KS:"Ein Teil wird bar bezahlt – der Kassenbestand sinkt.", BA:"Ein Teil wird überwiesen – das Bankguthaben sinkt."}};}},
+ {k:["FP","BA","DA"], drei:true, f(){const it=pick(FOLGE.FP), a=betrag(3000,10000,500,0), c=betrag(10000,30000,1000,0), t=a+c;
+   return {text:`Wir kaufen ${it} für ${eurT(t)}. ${eurT(a)} zahlen wir per Banküberweisung, den Rest von ${eurT(c)} finanziert unsere Hausbank über ein Darlehen.`, s:[["FP",t]], hb:[["BA",a],["DA",c]], typ:"Aktivtausch und Aktiv-Passiv-Mehrung (zusammengesetzt)",
+   w:{FP:"Ein Fahrzeug kommt hinzu – mit dem vollen Preis.", BA:"Ein Teil wird überwiesen – das Bankguthaben sinkt.", DA:"Der Rest wird über ein Darlehen finanziert – die Darlehensschuld steigt."}};}},
+ {k:["DA","VB","BA"], drei:true, f(){const a=betrag(2000,10000,500,0), c=betrag(500,5000,10,.4), t=Math.round((a+c)*100)/100;
+   return {text:`Laut Kontoauszug werden von unserem Bankkonto ${eurT(t)} abgebucht: ${eurT(a)} Tilgung eines Darlehens und ${eurT(c)} zum Ausgleich einer Lieferantenrechnung.`, s:[["DA",a],["VB",c]], hb:[["BA",t]], typ:"Aktiv-Passiv-Minderung (zusammengesetzt)",
+   w:{DA:"Tilgung: Das Darlehen wird teilweise zurückgezahlt – die Schuld sinkt.", VB:"Die Lieferantenrechnung ist bezahlt – die Verbindlichkeit sinkt.", BA:"Der Gesamtbetrag wird vom Bankkonto abgebucht."}};}},
+ {k:["BA","KS","DA"], drei:true, f(){const a=betrag(10000,40000,1000,0), c=betrag(1000,3000,500,0), t=a+c;
+   return {text:`Unsere Hausbank gewährt uns ein Darlehen über ${eurT(t)}. ${eurT(a)} werden dem Bankkonto gutgeschrieben, ${eurT(c)} erhalten wir bar für die Kasse.`, s:[["BA",a],["KS",c]], hb:[["DA",t]], typ:"Aktiv-Passiv-Mehrung (zusammengesetzt)",
+   w:{BA:"Ein Teil wird dem Bankkonto gutgeschrieben.", KS:"Ein Teil kommt bar in die Kasse.", DA:"Die Darlehensschuld steigt um den Gesamtbetrag."}};}}
+];
+function gvKonten(g){ return g.s.map(x=>x[0]).concat(g.hb.map(x=>x[0])); }
+
+/* ---------- Fall-Nummer ---------- */
+function zufallsSeed(){ return 1000+Math.floor(Math.random()*9000); }
+function startSeed(){ const m=location.hash.match(/^#fall-(\d{1,6})$/); return m?+m[1]:zufallsSeed(); }
+function setzeHash(seed){ try{ history.replaceState(null,"","#fall-"+seed); }catch(e){} }
+
+/* ---------- Schublade (Tablet/Handy) ---------- */
+function initMappe(){
+  const m=$(".mappe"), fab=$(".fab"); if(!m) return;
+  let schleier=null;
+  const auf=()=>{ m.classList.add("offen"); if(!schleier){ schleier=h("div",{class:"schleier",onclick:zu}); document.body.append(schleier);} };
+  function zu(){ m.classList.remove("offen"); if(schleier){ schleier.remove(); schleier=null; } }
+  fab&&fab.addEventListener("click",auf);
+  $$(".mappe-zu").forEach(b=>b.addEventListener("click",zu));
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") zu(); });
+  window.mappeAuf=auf; window.mappeZu=zu;
+}
+
+/* ===== Übung 3: Vom Grundbuch ins Hauptbuch (2-Schritt-Methode) ===== */
+const ANZAHL=5;
+const VERZEICHNIS=[["Grundstücke und Gebäude","GuG"],["Betriebs- und Geschäftsausstattung","BGA"],["Fuhrpark","FP"],["Maschinen","MA"],["Rohstoffe","Rst."],["Hilfsstoffe","Hst."],["Betriebsstoffe","Bst."],["Forderungen aus Lieferung und Leistung","Ford. aLL"],["Bank","BA"],["Kasse","KS"],["Eigenkapital","EK"],["Darlehen","DA"],["Verbindlichkeiten aus Lieferung und Leistung","Verb. aLL"]];
+let F=null, HB=null, P=null, INP={}, att=0, denkZaehler=0, protokoll=[];
+
+/* ---------- Fall erzeugen ---------- */
+function erzeugeFall(seed){
+  RNG=mulberry32(seed*7919+43);
+  for(let versuch=0;versuch<2000;versuch++){
+    const extra=shuffle(["GuG","MA","FP","BGA","FO"]).slice(0,3);
+    const konten=AKTIV.filter(k=>extra.includes(k)||k==="BA"||k==="KS").concat(PASSIV);
+    const ab=erzeugeBilanz(konten);
+    const pool=VORLAGEN.filter(v=>v.k.every(k=>konten.includes(k)));
+    const bestand=Object.assign({},ab); const buchungen=[]; const benutzt=new Set(); let drei=0;
+    let ok=true;
+    for(let n=1;n<=ANZAHL && ok;n++){
+      let gefunden=null;
+      for(let t=0;t<60;t++){
+        const v=pick(pool); if(benutzt.has(v)) continue;
+        if(v.drei && drei>=2) continue;
+        const g=v.f(); const test=Object.assign({},bestand);
+        g.s.forEach(([k,b])=>{ test[k]+= K[k].art==="A"?b:-b; });
+        g.hb.forEach(([k,b])=>{ test[k]+= K[k].art==="A"?-b:b; });
+        if(Object.values(test).some(x=>x<0)) continue;
+        gefunden={v,g,test}; break;
+      }
+      if(!gefunden){ ok=false; break; }
+      benutzt.add(gefunden.v); if(gefunden.v.drei) drei++;
+      Object.assign(bestand,gefunden.test);
+      buchungen.push(Object.assign({nr:n},gefunden.g));
+    }
+    if(!ok||drei<1) continue;
+    // mindestens ein Konto wird mehrfach bebucht (Konten fortführen)
+    const zaehl={}; buchungen.forEach(b=>gvKonten(b).forEach(k=>zaehl[k]=(zaehl[k]||0)+1));
+    if(!Object.values(zaehl).some(x=>x>=2)) continue;
+    // mindestens ein Passivkonto wird bebucht
+    if(!buchungen.some(b=>gvKonten(b).some(k=>K[k].art==="P"))) continue;
+    return {seed,konten,ab,buchungen};
+  }
+  throw new Error("Kein Fall gefunden");
+}
+
+/* ---------- Hilfsfunktionen ---------- */
+function zeige(box, typ, label, ...texte){
+  const cls={hinweis2:"box hinweis stark"}[typ]||("box "+typ);
+  box.replaceChildren(h("div",{class:cls},h("p",{class:"label"},label),...texte.filter(Boolean).map(t=>typeof t==="string"?h("p",{html:t}):t)));
+}
+function seiteIn(b,k){ if(b.s.some(x=>x[0]===k)) return "S"; if(b.hb.some(x=>x[0]===k)) return "H"; return null; }
+function betragIn(b,k){ const x=b.s.concat(b.hb).find(x=>x[0]===k); return x?x[1]:null; }
+function gegenkonten(b,k){ return seiteIn(b,k)==="S"?b.hb.map(x=>x[0]):b.s.map(x=>x[0]); }
+function sollText(b,k){ return `${b.nr}) ${gegenkonten(b,k).map(x=>K[x].abk).join("/")}`; }
+const kontoName=k=>K[k].t;
+
+/* ---------- Grundbuch ---------- */
+function grundbuch(nurNr){
+  const box=h("div",{class:"gb"},h("div",{class:"gb-kopf"},h("span",null,"Grundbuch"),h("span",{class:"s"},"Soll"),h("span",{class:"h"},"Haben")));
+  F.buchungen.forEach(b=>{
+    if(nurNr && b.nr!==nurNr) return;
+    const st=P.typ==="ENDE"?"fertig":(P.typ==="B"&&P.n===b.nr)?"aktuell":(P.typ==="B"&&b.nr<P.n)?"fertig":"spaeter";
+    const grp=h("div",{class:"gb-b "+(nurNr?"":st)});
+    b.s.forEach(([k,v],i)=>grp.append(h("div",{class:"gb-z"},h("span",null,(i===0?b.nr+") ":"")+(i>0?"und ":"")+K[k].g),h("span",{class:"bt s"},eur(v)),h("span"))));
+    b.hb.forEach(([k,v])=>grp.append(h("div",{class:"gb-z"},h("span",{class:"einr"},"an "+K[k].g),h("span"),h("span",{class:"bt h"},eur(v)))));
+    box.append(grp);
+  });
+  return box;
+}
+function verzeichnis(){
+  const tb=h("tbody"); VERZEICHNIS.forEach(([n,a])=>tb.append(h("tr",null,h("td",null,n),h("td",null,h("b",null,a)))));
+  return h("table",{class:"bilanz verz"},h("thead",null,h("tr",null,h("th",null,"Kontenbezeichnung"),h("th",null,"Abkürzung"))),tb);
+}
+
+/* ---------- Hauptbuch zeichnen ---------- */
+function textFeld(attrs){ return h("input",Object.assign({class:"text",type:"text",autocomplete:"off",autocapitalize:"characters",spellcheck:"false"},attrs||{})); }
+function zeichneHauptbuch(){
+  const grid=$("#hauptbuch"); grid.replaceChildren(); INP={};
+  const eingabe=P.typ==="AB"||(P.typ==="B"&&P.schritt===1);
+  for(const k of F.konten){
+    const e=HB[k]; const rows=Math.max(4,e.S.length+1,e.H.length+1);
+    INP[k]={};
+    const tb=h("tbody");
+    for(let r=0;r<rows;r++){
+      const tr=h("tr");
+      for(const side of ["S","H"]){
+        const en=e[side][r]; let tdT, tdB;
+        if(en){
+          if(P.typ==="B"&&P.schritt===2&&en.buchung===P.n&&!en.txt){
+            const ti=textFeld({"aria-label":`${kontoName(k)}, ${SEITE[side]}: Nummer und Gegenkonto`,placeholder:"Nr) Gegenk."});
+            INP[k][side]={txt:ti,entry:en};
+            tdT=h("td",{class:"txt"},ti);
+          } else tdT=h("td",{class:"txt"},h("span",{class:"fix"+(en.korr?" korr":"")},en.txt||""));
+          tdB=h("td",{class:"bet"},h("span",{class:"fix r"+(en.buchung===(P.n||0)&&P.typ==="B"?" neu":"")},eur(en.betrag)));
+        } else if(eingabe && r===e[side].length){
+          const bi=betragFeld({"aria-label":`${kontoName(k)}, ${SEITE[side]}seite: Betrag`,placeholder:"Betrag"});
+          const ti=textFeld({disabled:true,class:"text gesperrt",placeholder:P.typ==="AB"?"":"🔒","aria-label":"gesperrt bis Schritt 2"});
+          if(P.typ==="AB") ti.placeholder="";
+          INP[k][side]={bet:bi};
+          tdT=h("td",{class:"txt"},ti); tdB=h("td",{class:"bet"},bi);
+        } else { tdT=h("td",{class:"txt"}); tdB=h("td",{class:"bet"}); }
+        if(side==="S") tdB.classList.add("sl");
+        tr.append(tdT,tdB);
+      }
+      tb.append(tr);
+    }
+    const betroffen=P.typ==="B"&&seiteIn(F.buchungen[P.n-1],k);
+    grid.append(h("div",{class:"konto",id:"konto-"+k},
+      h("div",{class:"tk-kopf"},h("span",{class:"s"},"S"),h("span",{class:"n"},kontoName(k)),h("span",{class:"h"},"H")),
+      h("table",{class:"tkonto"},h("colgroup",null,h("col",{class:"c-txt"}),h("col",{class:"c-bet"}),h("col",{class:"c-txt"}),h("col",{class:"c-bet"})),tb),
+      h("div",{class:"kmsg",id:"msg-"+k})));
+    if(betroffen && P.schritt===2) $("#konto-"+k).classList.add("markiert");
+  }
+  // Enter: nächstes Feld bzw. prüfen
+  const felder=$$("#hauptbuch input:not([disabled])");
+  felder.forEach((f,i)=>f.addEventListener("keydown",ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); const n=felder.slice(i+1).find(x=>!x.disabled); if(n) n.focus(); else pruefen(); } }));
+}
+function sperreEingaben(an){ $$("#hauptbuch input.betrag").forEach(i=>{ if(!i.classList.contains("ok")) i.disabled=an; }); }
+function kmsg(k, typ, html){ const m=$("#msg-"+k); if(!m) return; m.className="kmsg "+(typ||""); m.innerHTML=html||""; }
+function alleKmsgLeeren(){ $$(".kmsg").forEach(m=>{ m.className="kmsg"; m.innerHTML=""; }); }
+
+/* ---------- Kopf, Steuerung ---------- */
+function baueKopf(){
+  const pf=$("#pfad"); pf.replaceChildren();
+  const pos=P.typ==="AB"?0:P.typ==="B"?P.n:ANZAHL+1;
+  ["AB"].concat(F.buchungen.map(b=>String(b.nr))).forEach((t,i)=>pf.append(h("li",{class:(i===pos?"aktiv":"")+(i<pos?" fertig":"")},h("button",{type:"button",disabled:true,title:i===0?"Anfangsbestände":"Buchung "+i},t))));
+}
+function satzleiste(){
+  const l=$("#satzleiste");
+  if(P.typ!=="B"){ l.replaceChildren(); l.hidden=true; return; }
+  l.hidden=false;
+  const b=F.buchungen[P.n-1];
+  l.replaceChildren(h("div",{class:"sl-inhalt"},
+    h("span",{class:"sl-schritt"},`Buchung ${P.n} · Schritt ${P.schritt}`),
+    grundbuch(P.n),
+    h("button",{type:"button",class:"primaer klein-btn",onclick:pruefen},"Prüfen")));
+}
+function steuer(){
+  baueKopf(); satzleiste();
+  const s=$("#steuer"); att=0;
+  if(P.typ==="AB"){
+    s.replaceChildren(
+      h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Vorbereitung"),h("span",{class:"pill"},"Anfangsbestände")),
+      h("h2",null,"Anfangsbestände eintragen"),
+      h("p",{html:"Übertrage die Werte aus der Eröffnungsbilanz als Anfangsbestand (AB) in die Konten. <b>Aktivkonten</b>: AB auf der <b>Sollseite</b>. <b>Passivkonten</b>: AB auf der <b>Habenseite</b>."}),
+      h("h3",null,"Bilanz zu Beginn des Geschäftsjahres"),
+      bilanzTabelle(F.ab,F.konten),
+      h("div",{class:"aktionen"},h("button",{class:"primaer",type:"button",onclick:pruefen},"Anfangsbestände prüfen")),
+      h("div",{id:"rueck"}));
+  } else if(P.typ==="B"){
+    const b=F.buchungen[P.n-1];
+    const s1=P.schritt===1;
+    s.replaceChildren(
+      h("div",{class:"kopfzeile"},h("p",{class:"kicker"},`Buchung ${P.n} von ${ANZAHL}`),h("span",{class:"pill"+(s1?"":" pill2")},s1?"Schritt 1 von 2: Beträge":"Schritt 2 von 2: Nummer und Gegenkonto")),
+      h("h2",null,s1?"Schritt 1: Nur die Beträge eintragen":"Schritt 2: Nummer und Gegenkonto eintragen"),
+      grundbuch(P.n),
+      s1?h("div",{class:"box regel"},h("p",{class:"label"},"So gehst du vor"),
+          h("p",{html:"Schau bei jedem Konto <b>nur auf das Konto selbst</b>: Steht es im Grundbuch im <b>Soll</b>, kommt der Betrag im Hauptbuch auf die <b>Sollseite</b> dieses Kontos. Steht es im <b>Haben</b>, kommt er auf die <b>Habenseite</b>."}),
+          h("p",{html:"Das Gegenkonto spielt in Schritt 1 <b>keine Rolle</b>. Die Felder für Nummer und Gegenkonto sind noch gesperrt. Beträge immer in die oberste freie Zeile."}))
+        :h("div",{class:"box regel"},h("p",{class:"label"},"So gehst du vor"),
+          h("p",{html:`Trage links neben jedem neuen Betrag die <b>Nummer der Buchung</b> und das <b>Gegenkonto</b> ein, z. B. <b>3) KS</b> (Buchung 3, Gegenkonto Kasse). Das Gegenkonto steht im Buchungssatz auf der <b>anderen Seite</b>. Gibt es zwei Gegenkonten, trennst du sie mit „/“.`}),
+          h("details",null,h("summary",null,"Verzeichnis der Abkürzungen"),verzeichnis())),
+      h("div",{id:"denk"}),
+      h("div",{class:"aktionen"},h("button",{class:"primaer",type:"button",onclick:pruefen},s1?"Beträge prüfen":"Nummern und Gegenkonten prüfen")),
+      h("div",{id:"rueck"}),
+      h("details",{class:"gesamt"},h("summary",null,"Ganzes Grundbuch und Eröffnungsbilanz"),grundbuch(),h("h3",null,"Eröffnungsbilanz"),bilanzTabelle(F.ab,F.konten)));
+    if(s1 && (denkZaehler<2 || P.denkAn)) denkhilfe(b);
+    else if(s1) $("#denk").append(h("button",{type:"button",class:"zweit",onclick:()=>{ P.denkAn=true; denkhilfe(b); }},"Denkhilfe einblenden"));
+  } else ende();
+}
+
+/* ---------- Denkhilfe (Verbalisieren) ---------- */
+function denkhilfe(b){
+  const d=$("#denk"); d.replaceChildren();
+  sperreEingaben(true);
+  const konten=gvKonten(b); const erledigt=new Set();
+  const wrap=h("div",{class:"denk"},h("p",{class:"label"},"Denkhilfe: Wo steht das Konto im Grundbuch?"));
+  konten.forEach(k=>{
+    const seg=h("div",{class:"seg"}), satz=h("p",{class:"satz"}); let a=0;
+    ["S","H"].forEach(sd=>seg.append(h("button",{type:"button",class:sd.toLowerCase(),"aria-pressed":"false",onclick:e=>{
+      if(seg.classList.contains("ok")) return;
+      $$("button",seg).forEach(x=>x.setAttribute("aria-pressed",x===e.currentTarget?"true":"false"));
+      const richtig=seiteIn(b,k);
+      if(sd===richtig){ seg.className="seg ok"; $$("button",seg).forEach(x=>x.disabled=true); erledigt.add(k);
+        satz.innerHTML=`Weil das Konto <b>${K[k].g}</b> im Grundbuch mit ${eurT(betragIn(b,k))} im <b>${SEITE[richtig]}</b> steht, wird der Betrag auch im Hauptbuch auf der <b>${SEITE[richtig]}seite</b> des Kontos ${kontoName(k)} eingetragen.`;
+        if(erledigt.size===konten.length){ denkZaehler++; sperreEingaben(false); wrap.append(h("p",{class:"klein"},"Trage die Beträge jetzt in die Konten ein.")); }
+      } else { a++; seg.className="seg fehler";
+        satz.innerHTML=a===1?`Schau in den Buchungssatz: In welcher Spalte steht der Betrag neben <b>${K[k].g}</b>?`:`Steht ein „an“ vor dem Konto, steht es im Haben. Ohne „an“ steht es im Soll.`; }
+    }},SEITE[sd])));
+    wrap.append(h("div",{class:"denkzeile"},h("b",null,K[k].g),seg),satz);
+  });
+  d.append(wrap);
+}
+
+/* ---------- Prüfen ---------- */
+function pruefen(){
+  if(P.typ==="AB") return pruefeAB();
+  if(P.typ==="B"&&P.schritt===1) return pruefeSchritt1();
+  if(P.typ==="B"&&P.schritt===2) return pruefeSchritt2();
+}
+function wert(inp){ if(!inp||!inp.bet) return null; return parseBetrag(inp.bet.value); }
+function rueckmeldung(){ return $("#rueck"); }
+
+function pruefeAB(){
+  alleKmsgLeeren();
+  const fehler=[];
+  for(const k of F.konten){
+    const soll=K[k].art==="A"?"S":"H", geg=soll==="S"?"H":"S";
+    const r=INP[k][soll], g=INP[k][geg]; if(r.bet.disabled&&r.bet.classList.contains("ok")) continue;
+    const vr=wert(r), vg=wert(g);
+    let f=null;
+    if(vr==null&&vg==null) f="leer"; else if((vr!=null&&isNaN(vr))||(vg!=null&&isNaN(vg))) f="zahl";
+    else if(vg!=null) f="seite"; else if(!gleich(vr,F.ab[k])) f="betrag";
+    [r.bet,g.bet].forEach(x=>x.classList.remove("ok","fehler"));
+    if(f){ fehler.push({k,f}); (f==="seite"?g.bet:r.bet).classList.add("fehler"); }
+    else { r.bet.classList.add("ok"); r.bet.disabled=true; g.bet.disabled=true; }
+  }
+  const box=rueckmeldung();
+  if(!fehler.length){ return abFertig(false); }
+  if(fehler.every(x=>x.f==="leer")){ zeige(box,"info","Noch nicht vollständig",`Es fehlen noch Anfangsbestände, z. B. bei ${kontoName(fehler[0].k)}.`); return; }
+  att++;
+  if(att>=3){
+    fehler.forEach(({k})=>{ const soll=K[k].art==="A"?"S":"H"; INP[k][soll].bet.value=eur(F.ab[k]); INP[k][soll].bet.classList.remove("fehler"); INP[k][soll].bet.classList.add("ok","korrigiert"); const g=INP[k][soll==="S"?"H":"S"].bet; g.value=""; g.classList.remove("fehler"); });
+    return abFertig(true);
+  }
+  fehler.forEach(({k,f})=>{
+    const A=ART[K[k].art], s=K[k].art==="A"?"Soll":"Haben";
+    if(f==="seite") kmsg(k,"fehler",att===1?`${kontoName(k)}: Auf welcher Seite steht der AB bei einem ${A}?`:`${kontoName(k)} ist ein ${A} → AB auf der <b>${s}seite</b>.`);
+    else if(f==="betrag") kmsg(k,"fehler",`Der Betrag stimmt nicht mit der Bilanz überein.`);
+    else if(f==="leer") kmsg(k,"info",`Hier fehlt noch der AB.`);
+    else kmsg(k,"fehler",`Keine gültige Zahl (z. B. 20.000,00).`);
+  });
+  const n=fehler.filter(x=>x.f!=="leer").length;
+  zeige(box,att===1?"hinweis":"hinweis2",att===1?"Noch nicht ganz – Hinweis":"Stärkerer Hinweis",
+    `${n} ${n===1?"Konto ist":"Konten sind"} rot markiert. Die Hinweise stehen direkt unter den Konten.`,
+    att===2?"Aktivkonten (Vermögen, Bilanz links): AB im <b>Soll</b>. Passivkonten (Kapital, Bilanz rechts): AB im <b>Haben</b>.":null);
+}
+function abFertig(loesung){
+  for(const k of F.konten){ const soll=K[k].art==="A"?"S":"H"; HB[k][soll].push({txt:"AB",betrag:F.ab[k],buchung:0,korr:loesung}); }
+  protokoll.push({teil:"Anfangsbestände",att:loesung?3:att});
+  P={typ:"B",n:1,schritt:1};
+  zeichneHauptbuch(); steuer();
+  const box=rueckmeldung(); zeige(box,loesung?"loesung":"ok",loesung?"Lösung eingetragen":"Anfangsbestände richtig","Jetzt geht es mit Buchung 1 los.");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function pruefeSchritt1(){
+  alleKmsgLeeren();
+  const b=F.buchungen[P.n-1]; const fehler=[]; let offen=0;
+  for(const k of F.konten){
+    const inS=INP[k].S, inH=INP[k].H; if(!inS||!inH) continue;
+    if(inS.bet.classList.contains("ok")||inH.bet.classList.contains("ok")) continue;
+    const vS=wert(inS), vH=wert(inH); const soll=seiteIn(b,k);
+    [inS.bet,inH.bet].forEach(x=>x.classList.remove("ok","fehler"));
+    if((vS!=null&&isNaN(vS))||(vH!=null&&isNaN(vH))){ fehler.push({k,f:"zahl"}); (vS!=null&&isNaN(vS)?inS:inH).bet.classList.add("fehler"); continue; }
+    if(!soll){ if(vS!=null||vH!=null){ fehler.push({k,f:"fremd"}); (vS!=null?inS:inH).bet.classList.add("fehler"); } continue; }
+    const r=soll==="S"?inS:inH, g=soll==="S"?inH:inS, vr=soll==="S"?vS:vH, vg=soll==="S"?vH:vS;
+    if(vr==null&&vg==null){ fehler.push({k,f:"fehlt"}); offen++; continue; }
+    if(vr!=null&&vg!=null){ fehler.push({k,f:"beide"}); g.bet.classList.add("fehler"); continue; }
+    if(vg!=null){ fehler.push({k,f:"seite",v:vg}); g.bet.classList.add("fehler"); continue; }
+    if(!gleich(vr,betragIn(b,k))){ fehler.push({k,f:"betrag",v:vr}); r.bet.classList.add("fehler"); continue; }
+    r.bet.classList.add("ok"); r.bet.disabled=true; g.bet.disabled=true;
+  }
+  const box=rueckmeldung();
+  if(!fehler.length) return schritt1Fertig(false);
+  const echte=fehler.filter(x=>x.f!=="fehlt"&&x.f!=="zahl");
+  if(!echte.length){
+    fehler.forEach(({k,f})=>kmsg(k,"info",f==="zahl"?"Keine gültige Zahl (z. B. 2.500,00).":`${kontoName(k)} steht auch im Buchungssatz – hier fehlt noch der Betrag.`));
+    zeige(box,"info","Noch nicht vollständig",`Im Buchungssatz stehen ${gvKonten(b).length} Konten. Trage bei jedem dieser Konten den Betrag ein.`); return;
+  }
+  att++;
+  if(att>=3){
+    for(const k of gvKonten(b)){ const sd=seiteIn(b,k), r=INP[k][sd], g=INP[k][sd==="S"?"H":"S"];
+      if(!r.bet.classList.contains("ok")){ r.bet.value=eur(betragIn(b,k)); r.bet.classList.remove("fehler"); r.bet.classList.add("ok","korrigiert"); g.bet.value=""; g.bet.classList.remove("fehler"); } }
+    for(const k of F.konten){ if(!seiteIn(b,k)&&INP[k].S){ INP[k].S.bet.value=""; INP[k].H.bet.value=""; INP[k].S.bet.classList.remove("fehler"); INP[k].H.bet.classList.remove("fehler"); } }
+    return schritt1Fertig(true);
+  }
+  let gegenFehler=false;
+  fehler.forEach(({k,f,v})=>{
+    const sd=seiteIn(b,k);
+    if(f==="seite"){ gegenFehler=true;
+      kmsg(k,"fehler",att===1?`Schau <b>nur</b> auf das Konto ${K[k].g}: Steht es im Grundbuch im Soll oder im Haben?`:`${K[k].g} steht im Grundbuch im <b>${SEITE[sd]}</b> → Betrag auf die <b>${SEITE[sd]}seite</b> von ${kontoName(k)}.`); }
+    else if(f==="fremd") kmsg(k,"fehler",`${kontoName(k)} kommt in Buchung ${b.nr} gar nicht vor.`);
+    else if(f==="beide") kmsg(k,"fehler",`Der Betrag gehört nur auf <b>eine</b> Seite.`);
+    else if(f==="betrag"){ const summe=gegenkonten(b,k).reduce((s,x)=>s+betragIn(b,x),0);
+      kmsg(k,"fehler",(gvKonten(b).length>2&&gleich(v,summe)&&!gleich(summe,betragIn(b,k)))?`Das ist der Betrag der Gegenseite. Nimm den Betrag, der im Grundbuch <b>direkt bei ${K[k].g}</b> steht.`:`Der Betrag stimmt nicht. Nimm den Betrag, der im Grundbuch direkt bei ${K[k].g} steht.`); }
+    else if(f==="fehlt") kmsg(k,"info",`${kontoName(k)} steht auch im Buchungssatz – hier fehlt noch der Betrag.`);
+    else kmsg(k,"fehler","Keine gültige Zahl (z. B. 2.500,00).");
+  });
+  const texte=[`Die Hinweise stehen direkt unter den rot markierten Konten.`];
+  if(gegenFehler) texte.unshift(att===1
+    ?"<b>Achtung, typischer Fehler:</b> Mindestens ein Betrag steht auf der Seite, auf der im Grundbuch das <b>Gegenkonto</b> steht. Das Gegenkonto ist in Schritt 1 egal – entscheidend ist nur, wo das <b>Konto selbst</b> im Grundbuch steht."
+    :"<b>Achtung, typischer Fehler:</b> Du orientierst dich am Gegenkonto. Lies im Grundbuch für jedes Konto einzeln ab: ohne „an“ → Soll, mit „an“ → Haben. Genau diese Seite nimmst du im Hauptbuch.");
+  zeige(box,att===1?"hinweis":"hinweis2",att===1?"Noch nicht ganz – Hinweis":"Stärkerer Hinweis",...texte);
+}
+function schritt1Fertig(loesung){
+  const b=F.buchungen[P.n-1];
+  for(const k of gvKonten(b)){ const sd=seiteIn(b,k); HB[k][sd].push({txt:"",betrag:betragIn(b,k),buchung:b.nr,korr:loesung}); }
+  protokoll.push({teil:`Buchung ${b.nr}, Schritt 1`,att:loesung?3:att});
+  P={typ:"B",n:P.n,schritt:2};
+  zeichneHauptbuch(); steuer();
+  zeige(rueckmeldung(),loesung?"loesung":"ok",loesung?"Lösung eingetragen – sieh dir die Seiten genau an":"Schritt 1 geschafft",
+    `Alle Beträge von Buchung ${b.nr} stehen auf der richtigen Seite. Jetzt folgt Schritt 2: Nummer und Gegenkonto.`);
+  const erstes=$("#hauptbuch input.text:not([disabled])"); if(erstes && window.matchMedia("(min-width:1001px)").matches) erstes.focus();
+}
+
+function parseEintrag(s){
+  const m=String(s).trim().match(/^(\d+)\s*[).:]?\s*(.*)$/);
+  if(!m) return {nr:null,rest:String(s).trim()};
+  return {nr:+m[1],rest:m[2]};
+}
+function pruefeSchritt2(){
+  alleKmsgLeeren();
+  const b=F.buchungen[P.n-1]; const fehler=[];
+  for(const k of gvKonten(b)){
+    const sd=seiteIn(b,k); const inp=INP[k][sd]; if(!inp||!inp.txt||inp.txt.disabled) continue;
+    const roh=inp.txt.value.trim(); inp.txt.classList.remove("ok","fehler");
+    const soll=gegenkonten(b,k); let f=null, info="";
+    if(!roh){ f="leer"; }
+    else {
+      const {nr,rest}=parseEintrag(roh);
+      const teile=rest.split(/\s*(?:\/|,|\+|&|\bund\b)\s*/i).map(x=>x.trim()).filter(Boolean);
+      const erkannt=teile.map(t=>[t,kontoAusText(t)]);
+      const unbekannt=erkannt.filter(x=>!x[1]).map(x=>x[0]);
+      const ks=erkannt.map(x=>x[1]).filter(Boolean);
+      if(nr==null) f="nr";
+      else if(nr!==b.nr) { f="nrfalsch"; info=nr; }
+      else if(!teile.length) f="gk";
+      else if(unbekannt.length){ f="unbekannt"; info=unbekannt[0]; }
+      else if(ks.includes(k)) f="selbst";
+      else if(ks.some(x=>seiteIn(b,x)===sd)){ f="gleicheSeite"; info=ks.find(x=>seiteIn(b,x)===sd); }
+      else if(ks.some(x=>!seiteIn(b,x))){ f="fremd"; info=ks.find(x=>!seiteIn(b,x)); }
+      else if(soll.some(x=>!ks.includes(x))) f="fehlt";
+    }
+    if(f){ fehler.push({k,f,info}); inp.txt.classList.add("fehler"); }
+    else { inp.txt.classList.add("ok"); inp.txt.disabled=true; inp.txt.value=sollText(b,k); }
+  }
+  const box=rueckmeldung();
+  if(!fehler.length) return schritt2Fertig(false);
+  if(fehler.every(x=>x.f==="leer")){ zeige(box,"info","Noch nicht vollständig","Trage bei jedem neuen Betrag die Nummer der Buchung und das Gegenkonto ein."); fehler.forEach(({k})=>kmsg(k,"info","Hier fehlen noch Nummer und Gegenkonto.")); return; }
+  att++;
+  if(att>=3){
+    for(const k of gvKonten(b)){ const inp=INP[k][seiteIn(b,k)]; if(inp&&inp.txt&&!inp.txt.disabled){ inp.txt.value=sollText(b,k); inp.txt.classList.remove("fehler"); inp.txt.classList.add("ok","korrigiert"); inp.txt.disabled=true; inp.entry.korr=true; } }
+    return schritt2Fertig(true);
+  }
+  fehler.forEach(({k,f,info})=>{
+    const sd=seiteIn(b,k), gk=gegenkonten(b,k);
+    const msg={
+      leer:"Hier fehlen noch Nummer und Gegenkonto.",
+      nr:`Die Nummer der Buchung fehlt. Schreibe zuerst „${b.nr})“.`,
+      nrfalsch:`Das ist Buchung <b>${b.nr}</b>, nicht ${info}.`,
+      gk:"Das Gegenkonto fehlt.",
+      unbekannt:`„${String(info).replace(/</g,"&lt;")}“ ist keine bekannte Abkürzung. Schau ins Verzeichnis der Abkürzungen.`,
+      selbst:`Du hast das Konto selbst eingetragen. Gesucht ist das <b>Gegenkonto</b> – es steht im Buchungssatz auf der anderen Seite.`,
+      gleicheSeite:`${K[info]?K[info].g:""} steht im Grundbuch wie ${K[k].g} im ${SEITE[sd]} – es ist kein Gegenkonto. Gegenkonten stehen auf der <b>anderen Seite</b>.`,
+      fremd:`${K[info]?K[info].g:""} kommt in Buchung ${b.nr} gar nicht vor.`,
+      fehlt:`${K[k].g} hat ${gk.length} Gegenkonten. Trenne sie mit „/“.`
+    }[f];
+    kmsg(k,"fehler",att===2&&f!=="leer"?msg+` Richtig wäre: <b>${b.nr}) …</b> mit ${gk.length>1?"den Gegenkonten":"dem Gegenkonto"} auf der ${SEITE[sd==="S"?"H":"S"]}seite des Buchungssatzes.`:msg);
+  });
+  zeige(box,att===1?"hinweis":"hinweis2",att===1?"Noch nicht ganz – Hinweis":"Stärkerer Hinweis",
+    "Die Hinweise stehen direkt unter den rot markierten Konten.",
+    att===2?`Für ein Konto im <b>Soll</b> sind die Gegenkonten alle Konten im <b>Haben</b> – und umgekehrt. Abkürzungen findest du im Verzeichnis.`:null);
+}
+function schritt2Fertig(loesung){
+  const b=F.buchungen[P.n-1];
+  for(const k of gvKonten(b)){ const sd=seiteIn(b,k); const en=HB[k][sd].find(e=>e.buchung===b.nr); en.txt=sollText(b,k); if(loesung) en.korr=en.korr||false; }
+  protokoll.push({teil:`Buchung ${b.nr}, Schritt 2`,att:loesung?3:att});
+  const letzte=P.n===ANZAHL;
+  P={typ:"B",n:P.n,schritt:3};
+  const box=rueckmeldung();
+  $$("#hauptbuch input").forEach(i=>i.disabled=true);
+  zeige(box,loesung?"loesung":"ok",loesung?"Lösung eingetragen":`Buchung ${b.nr} vollständig übertragen`,
+    `Im Hauptbuch steht jetzt bei jedem Betrag, aus welcher Buchung er kommt und welches Gegenkonto dazugehört.`);
+  $$("#steuer .aktionen").forEach(a=>a.remove());
+  box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},h("button",{class:"primaer",type:"button",onclick:()=>{
+    P=letzte?{typ:"ENDE"}:{typ:"B",n:b.nr+1,schritt:1}; zeichneHauptbuch(); steuer(); window.scrollTo({top:0,behavior:"smooth"});
+  }},letzte?"Ergebnis ansehen":`Weiter mit Buchung ${b.nr+1}`)));
+  $("#satzleiste").hidden=true;
+  box.querySelector(".primaer").focus({preventScroll:true});
+}
+
+/* ---------- Ende ---------- */
+function ende(){
+  baueKopf(); satzleiste();
+  const tb=h("tbody"); protokoll.forEach(p=>tb.append(h("tr",null,h("td",null,p.teil),h("td",null,p.att===0?"im ersten Versuch":p.att>=3?"Lösung angezeigt":`nach ${p.att} Hinweis${p.att>1?"en":""}`))));
+  const erste=protokoll.filter(p=>p.att===0).length;
+  $("#steuer").replaceChildren(
+    h("p",{class:"kicker"},"Geschafft"),
+    h("h2",null,"Alle Buchungen sind im Hauptbuch"),
+    h("div",{class:"box regel"},h("p",{class:"label"},"Die 2-Schritt-Methode"),
+      h("p",{html:"<b>Schritt 1:</b> Steht ein Konto im Grundbuch im Soll, kommt der Betrag im Hauptbuch auf die Sollseite dieses Kontos. Steht es im Haben, kommt er auf die Habenseite. Nur das Konto selbst zählt – nicht das Gegenkonto."}),
+      h("p",{html:"<b>Schritt 2:</b> Erst dann Nummer der Buchung und Gegenkonto davor schreiben."})),
+    h("p",null,`${erste} von ${protokoll.length} Teilen im ersten Versuch richtig. Das Hauptbuch rechts bzw. unten kannst du abfotografieren.`),
+    h("h3",null,"Deine Übersicht"),
+    h("table",{class:"bilanz"},h("thead",null,h("tr",null,h("th",null,"Teil"),h("th",null,"Ergebnis"))),tb),
+    grundbuch(),
+    h("div",{class:"aktionen"},h("button",{class:"primaer",type:"button",onclick:()=>neuerFall(zufallsSeed())},"Neuen Fall starten")));
+}
+
+function neuerFall(seed){
+  F=erzeugeFall(seed);
+  HB={}; F.konten.forEach(k=>HB[k]={S:[],H:[]});
+  P={typ:"AB"}; protokoll=[];
+  setzeHash(seed); $("#fallnr").textContent=seed;
+  zeichneHauptbuch(); steuer();
+  window.scrollTo({top:0});
+}
+window.addEventListener("hashchange",()=>{ const m=location.hash.match(/^#fall-(\d{1,6})$/); if(m&&F&&+m[1]!==F.seed) neuerFall(+m[1]); });
+neuerFall(startSeed());
+
+</script>
+</body>
+</html>
