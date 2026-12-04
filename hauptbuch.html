@@ -44,6 +44,9 @@ header{background:linear-gradient(100deg,var(--head1),var(--head2)); border-bott
 #pfad button:disabled{opacity:.5}
 #pfad li.aktiv button{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
 #pfad li.fertig button{background:var(--teal); border-color:var(--teal); color:#fff}
+#pfad li.begonnen button{border-color:var(--sun); border-style:dashed; color:var(--ink)}
+#pfad li.aktiv.fertig button{box-shadow:0 0 0 3px var(--accent)}
+#pfad .pf-t{margin-left:.35rem; font-weight:600}
 .status{display:flex; gap:1.2rem; align-items:center; font-variant-numeric:tabular-nums}
 .status .lbl{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; display:block; font-weight:700}
 .status .wert{font-size:1.15rem; font-weight:700}
@@ -576,6 +579,9 @@ function steuer(){
     s.replaceChildren(
       h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Vorbereitung"),h("span",{class:"pill"},"Anfangsbestände")),
       h("h2",null,"Anfangsbestände eintragen"),
+      h("div",{class:"box info"},h("p",{class:"label"},"So läuft die Übung ab"),
+        h("p",{html:`<b>1.</b> Anfangsbestände aus der Bilanz in die Konten eintragen (jetzt).<br><b>2.</b> ${ANZAHL} Buchungen aus dem Grundbuch ins Hauptbuch übertragen – jede in zwei Schritten: erst die Beträge, dann Nummer und Gegenkonto.`}),
+        h("p",{class:"klein"},"Die Reihenfolge ist fest, weil die Konten von Buchung zu Buchung fortgeführt werden. Oben in der Leiste siehst du, wo du gerade bist (AB, Buchung 1 bis 5). Danach kannst du einen neuen Fall starten.")),
       h("p",{html:"Übertrage die Werte aus der Eröffnungsbilanz als Anfangsbestand (AB) in die Konten. <b>Aktivkonten</b>: AB auf der <b>Sollseite</b>. <b>Passivkonten</b>: AB auf der <b>Habenseite</b>."}),
       h("h3",null,"Bilanz zu Beginn des Geschäftsjahres"),
       bilanzTabelle(F.ab,F.konten),

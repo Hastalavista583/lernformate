@@ -44,6 +44,9 @@ header{background:linear-gradient(100deg,var(--head1),var(--head2)); border-bott
 #pfad button:disabled{opacity:.5}
 #pfad li.aktiv button{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
 #pfad li.fertig button{background:var(--teal); border-color:var(--teal); color:#fff}
+#pfad li.begonnen button{border-color:var(--sun); border-style:dashed; color:var(--ink)}
+#pfad li.aktiv.fertig button{box-shadow:0 0 0 3px var(--accent)}
+#pfad .pf-t{margin-left:.35rem; font-weight:600}
 .status{display:flex; gap:1.2rem; align-items:center; font-variant-numeric:tabular-nums}
 .status .lbl{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; display:block; font-weight:700}
 .status .wert{font-size:1.15rem; font-weight:700}
@@ -426,14 +429,15 @@ function baueKopf(){
   const pf=$("#pfad"); pf.replaceChildren();
   STATIONEN.forEach((n,i)=>{
     const li=h("li",{class:(i===akt?"aktiv":"")+(fertig.has(i)?" fertig":"")},
-      h("button",{type:"button",title:n,"aria-label":"Station "+(i+1)+": "+n,disabled:!(fertig.has(i)||i===akt)?true:null,onclick:()=>{akt=i;station();}},String(i+1)));
+      h("button",{type:"button",title:n,"aria-label":"Station "+(i+1)+": "+n,onclick:()=>{akt=i;station();window.scrollTo({top:0,behavior:"smooth"});}},String(i+1),h("span",{class:"pf-t"},n)));
     pf.append(li);
   });
 }
 function stationsKarte(nr, titel, pill){
   const k=$("#aufgabe"); k.replaceChildren(
     h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Station "+nr+" von "+STATIONEN.length),h("span",{class:"pill"},pill)),
-    h("h2",null,titel));
+    h("h2",null,titel),
+    nr===1?h("p",{class:"klein"},"Die Übung hat fünf Stationen: "+STATIONEN.map((n,i)=>(i+1)+". "+n).join(" · ")+". Du kannst oben jederzeit zu einer Station springen."):null);
   return k;
 }
 function weiterKnopf(text, fn){ return h("button",{class:"primaer",type:"button",onclick:fn},text); }

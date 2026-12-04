@@ -44,6 +44,9 @@ header{background:linear-gradient(100deg,var(--head1),var(--head2)); border-bott
 #pfad button:disabled{opacity:.5}
 #pfad li.aktiv button{border-color:var(--accent); color:var(--accent); background:var(--accent-soft)}
 #pfad li.fertig button{background:var(--teal); border-color:var(--teal); color:#fff}
+#pfad li.begonnen button{border-color:var(--sun); border-style:dashed; color:var(--ink)}
+#pfad li.aktiv.fertig button{box-shadow:0 0 0 3px var(--accent)}
+#pfad .pf-t{margin-left:.35rem; font-weight:600}
 .status{display:flex; gap:1.2rem; align-items:center; font-variant-numeric:tabular-nums}
 .status .lbl{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; display:block; font-weight:700}
 .status .wert{font-size:1.15rem; font-weight:700}
@@ -187,6 +190,25 @@ button.link{background:none; border:0; color:var(--accent); text-decoration:unde
   .gb-kopf,.gb-z{grid-template-columns:1.3fr 1fr 1fr; font-size:.92rem}
   .gb-z .einr{padding-left:.7rem}
 }
+
+.teil{margin:-.4rem 0 0; font-weight:600}
+.schrittleiste{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:4px 6px; counter-reset:x}
+.schrittleiste li{display:flex; align-items:center; gap:.3rem; font-size:.85rem; color:var(--muted); padding:.15rem .55rem .15rem .2rem; border-radius:99px; border:1px solid var(--line)}
+.schrittleiste .nr{display:inline-grid; place-items:center; width:1.4rem; height:1.4rem; border-radius:50%; background:var(--line); color:var(--ink); font-weight:700; font-size:.78rem}
+.schrittleiste li.aktiv{border-color:var(--accent); color:var(--accent); font-weight:700; background:var(--accent-soft)}
+.schrittleiste li.aktiv .nr{background:var(--accent); color:var(--accent-ink)}
+.schrittleiste li.erledigt .nr{background:var(--teal); color:#fff}
+.fragen{margin:.2rem 0; padding-left:1.4rem} .fragen li{margin:.15rem 0}
+.gvliste{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.4rem}
+.gvliste .teilkopf{font-size:.8rem; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700; margin-top:.5rem}
+.gvknopf{width:100%; display:grid; grid-template-columns:2rem 1fr auto; gap:.6rem; align-items:center; text-align:left; background:var(--surface); border:2px solid var(--line); border-radius:10px; padding:.5rem .7rem; cursor:pointer; min-height:48px}
+.gvknopf:hover{border-color:var(--accent)}
+.gvknopf .nr{display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700}
+.gvknopf.fertig .nr{background:var(--teal); color:#fff}
+.gvknopf .t{font-size:.93rem}
+.gvknopf .st{font-size:.8rem; color:var(--muted); white-space:nowrap}
+.gvknopf.fertig .st{color:var(--ok); font-weight:700}
+@media (max-width:600px){ .schrittleiste .t{display:none} .schrittleiste li.aktiv .t{display:inline} .gvknopf{grid-template-columns:2rem 1fr} .gvknopf .st{grid-column:2} }
 
 </style>
 </head>
@@ -440,7 +462,8 @@ const TYP_ERKL={
   "Aktiv-Passiv-Mehrung":"Ein Aktivkonto und ein Passivkonto nehmen zu. Die Bilanzsumme steigt.",
   "Aktiv-Passiv-Minderung":"Ein Aktivkonto und ein Passivkonto nehmen ab. Die Bilanzsumme sinkt."
 };
-let F=null, G=null, nr=0, geloest=0, ohneHilfe=0, letzte=[], stufe="gemischt";
+const ANZ_ZWEI=5, ANZ_DREI=3, ANZ=ANZ_ZWEI+ANZ_DREI;
+let F=null, G=null, GVS=[], cur=-1, geloest=0, ohneHilfe=0;
 
 function zeige(box, typ, label, ...texte){
   const cls={hinweis2:"box hinweis stark"}[typ]||("box "+typ);
@@ -458,40 +481,109 @@ function merkhilfe(){
     h("p",{class:"klein"},"Mehrungen stehen auf der Seite des Anfangsbestands, Minderungen auf der Gegenseite."));
 }
 
-function baueKopf(){
-  const pf=$("#pfad"); pf.replaceChildren();
-  SCHRITTE.forEach((n,i)=>pf.append(h("li",{class:(G&&i===G.schritt?"aktiv":"")+(G&&i<G.schritt?" fertig":"")},h("button",{type:"button",disabled:true,title:n,"aria-label":"Schritt "+(i+1)+": "+n},String(i+1)))));
-}
-
-function naechsterGV(){
-  let pool=VORLAGEN.filter(v=>!letzte.includes(v));
-  const drei = stufe==="drei" ? true : stufe==="zwei" ? false : (nr>=3 && RNG()<0.35);
-  pool=pool.filter(v=>!!v.drei===drei);
-  const v=pick(pool); letzte.push(v); if(letzte.length>5) letzte.shift();
+/* ---------- Runde planen: 5 Buchungssätze mit 2 Konten (alle vier Grundarten), 3 mit 3 Konten ---------- */
+function neuesG(v){
   const gv=v.f();
-  nr++;
-  const zeilen=[]; // Reihenfolge wird beim Auswählen festgelegt
   const soll={}; gv.s.forEach(([k,b])=>soll[k]=b); const haben={}; gv.hb.forEach(([k,b])=>haben[k]=b);
   const info={};
   for(const k of gvKonten(gv)){ const seite=soll[k]!=null?"S":"H"; const art=K[k].art; info[k]={k,seite,art,betrag:seite==="S"?soll[k]:haben[k],mehr:(seite==="S")===(art==="A")}; }
-  G={gv,info,zeilen,schritt:0,hilfe:false,wahl:[]};
-  zeichne();
+  return {gv,info,zeilen:[],schritt:0,hilfe:false,wahl:[],fertig:false,reihe:[]};
+}
+function planeRunde(){
+  const zwei=VORLAGEN.filter(v=>!v.drei), drei=VORLAGEN.filter(v=>v.drei);
+  const typVon=v=>{ const g=v.f(); return g.typ; };
+  const nachTyp={}; zwei.forEach(v=>{ const t=typVon(v); (nachTyp[t]=nachTyp[t]||[]).push(v); });
+  const gewaehlt=["Aktivtausch","Passivtausch","Aktiv-Passiv-Mehrung","Aktiv-Passiv-Minderung"].map(t=>pick(nachTyp[t]));
+  while(gewaehlt.length<ANZ_ZWEI){ const v=pick(zwei); if(!gewaehlt.includes(v)) gewaehlt.push(v); }
+  const teilA=shuffle(gewaehlt), teilB=shuffle(drei).slice(0,ANZ_DREI);
+  return teilA.concat(teilB).map(neuesG);
+}
+function zaehle(){ geloest=GVS.filter(g=>g.fertig).length; ohneHilfe=GVS.filter(g=>g.fertig&&!g.hilfe).length; }
+
+/* ---------- Kopf: Übersicht + Geschäftsvorfälle 1–8, alle anklickbar ---------- */
+function baueKopf(){
+  const pf=$("#pfad"); pf.replaceChildren();
+  pf.append(h("li",{class:cur<0?"aktiv":""},h("button",{type:"button",title:"Übersicht","aria-label":"Übersicht",onclick:()=>geheZu(-1)},"☰")));
+  GVS.forEach((g,i)=>pf.append(h("li",{class:(i===cur?"aktiv":"")+(g.fertig?" fertig":g.schritt>0?" begonnen":"")},
+    h("button",{type:"button",title:`Geschäftsvorfall ${i+1}`+(g.fertig?" (erledigt)":""),"aria-label":`Geschäftsvorfall ${i+1}`+(g.fertig?", erledigt":""),onclick:()=>geheZu(i)},String(i+1)))));
+}
+function geheZu(i){ cur=i; G=i>=0?GVS[i]:null; zeichne(); window.scrollTo({top:0,behavior:"smooth"}); }
+function naechsterOffener(){ for(let j=1;j<=ANZ;j++){ const i=(cur+j)%ANZ; if(!GVS[i].fertig) return i; } return null; }
+
+function schrittLeiste(){
+  return h("ol",{class:"schrittleiste","aria-label":"Die fünf Fragen"},...SCHRITTE.map((n,i)=>h("li",{class:(i===G.schritt&&!G.fertig?"aktiv":"")+(i<G.schritt||G.fertig?" erledigt":"")},h("span",{class:"nr"},String(i+1)),h("span",{class:"t"},n))));
 }
 
 /* ---------- Darstellung ---------- */
 function zeichne(){
-  baueKopf();
+  zaehle(); baueKopf();
   const k=$("#aufgabe");
-  const stufeSeg=h("div",{class:"seg stufe",role:"group","aria-label":"Schwierigkeit"});
-  [["zwei","2 Konten"],["drei","3 Konten"],["gemischt","gemischt"]].forEach(([v,t])=>stufeSeg.append(h("button",{type:"button","aria-pressed":stufe===v?"true":"false",onclick:()=>{ if(stufe===v) return; stufe=v; naechsterGV(); }},t)));
+  if(cur<0) return uebersicht();
+  if(cur>=ANZ) return auswertung();
+  const teil=cur<ANZ_ZWEI?"Teil A · Buchungssätze mit 2 Konten":"Teil B · zusammengesetzte Buchungssätze (3 Konten)";
   k.replaceChildren(
-    h("div",{class:"kopfzeile"},h("p",{class:"kicker"},`Geschäftsvorfall ${nr}`),h("span",{class:"pill"},`gelöst: ${geloest} · davon ohne Hilfe: ${ohneHilfe}`)),
-    h("div",{class:"kopfzeile"},h("span",{class:"klein"},"Buchungssätze mit:"),stufeSeg),
-    h("div",{class:"gv"},h("span",{class:"nr"},"Geschäftsvorfall"),G.gv.text),
+    h("div",{class:"kopfzeile"},h("p",{class:"kicker"},`Geschäftsvorfall ${cur+1} von ${ANZ}`),h("span",{class:"pill"},`erledigt: ${geloest} von ${ANZ}`)),
+    h("p",{class:"klein teil"},teil),
+    h("div",{class:"gv"},h("span",{class:"nr"},"Geschäftsvorfall "+(cur+1)),G.gv.text),
+    schrittLeiste(),
     h("div",{id:"schema"}),
     h("div",{id:"arbeit"}));
   zeichneSchema();
+  if(G.fertig) return zeigeErledigt();
   [schrittKonten,schrittAuswirkung,schrittArt,schrittSeite,schrittGrundbuch][G.schritt]();
+}
+function uebersicht(){
+  const k=$("#aufgabe");
+  const liste=h("ol",{class:"gvliste"});
+  GVS.forEach((g,i)=>{
+    if(i===0) liste.append(h("li",{class:"teilkopf"},"Teil A – Buchungssätze mit 2 Konten"));
+    if(i===ANZ_ZWEI) liste.append(h("li",{class:"teilkopf"},"Teil B – zusammengesetzte Buchungssätze mit 3 Konten"));
+    liste.append(h("li",null,h("button",{type:"button",class:"gvknopf"+(g.fertig?" fertig":""),onclick:()=>geheZu(i)},
+      h("span",{class:"nr"},String(i+1)),h("span",{class:"t"},g.gv.text),h("span",{class:"st"},g.fertig?"✓ erledigt":g.schritt>0?`begonnen (Frage ${g.schritt+1})`:"offen"))));
+  });
+  const start=naechsterOffener();
+  k.replaceChildren(
+    h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Übersicht"),h("span",{class:"pill"},`erledigt: ${geloest} von ${ANZ}`)),
+    h("h2",null,"Buchen mit dem Fragenschema"),
+    h("p",null,`Diese Runde hat ${ANZ} Geschäftsvorfälle. Bei jedem beantwortest du die Fragen des Fragenschemas der Reihe nach und bildest am Ende den Buchungssatz:`),
+    h("ol",{class:"fragen"},h("li",null,"Welche Konten werden berührt?"),h("li",null,"Wie wirkt sich der Geschäftsvorfall aus? (Mehrung oder Minderung)"),h("li",null,"Um welche Kontenart handelt es sich? (Aktiv- oder Passivkonto)"),h("li",null,"Auf welcher Kontoseite wird gebucht? (Soll oder Haben)"),h("li",null,"Buchung im Grundbuch: Soll an Haben")),
+    h("p",{class:"klein"},"Du kannst die Geschäftsvorfälle in beliebiger Reihenfolge bearbeiten: Tippe einen an – hier oder oben in der Leiste (☰ bringt dich zurück zu dieser Übersicht)."),
+    liste,
+    h("div",{class:"aktionen"},
+      start!=null?h("button",{class:"primaer",type:"button",onclick:()=>geheZu(start)},geloest?`Weiter mit Geschäftsvorfall ${start+1}`:"Mit Geschäftsvorfall 1 beginnen"):h("button",{class:"primaer",type:"button",onclick:()=>geheZu(ANZ)},"Zur Auswertung"),
+      h("button",{class:"zweit",type:"button",onclick:()=>neuerFall(zufallsSeed())},"Neue Runde mit anderen Geschäftsvorfällen")));
+}
+function zeigeErledigt(){
+  const a=$("#arbeit");
+  const box=h("div"); a.replaceChildren(grundbuchZeilen(G.reihe),box);
+  abschlussBox(box);
+}
+function abschlussBox(box){
+  const typ=G.gv.typ, basis=Object.keys(TYP_ERKL).find(t=>typ.startsWith(t));
+  zeige(box,"ok","Buchungssatz fertig",`<b>Wir buchen immer Soll an Haben!</b>`,
+    `Art des Geschäftsvorfalls: <b>${typ}</b>.`+(basis&&!typ.includes("(")?" "+TYP_ERKL[basis]:""),
+    G.hilfe?"":"Komplett ohne Hilfe gelöst – stark!");
+  const n=naechsterOffener();
+  const w=n!=null?h("button",{class:"primaer",type:"button",onclick:()=>geheZu(n)},`Weiter mit Geschäftsvorfall ${n+1}`)
+                 :h("button",{class:"primaer",type:"button",onclick:()=>geheZu(ANZ)},"Zur Auswertung");
+  box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},w,h("button",{class:"zweit",type:"button",onclick:()=>geheZu(-1)},"Übersicht")));
+  return w;
+}
+function auswertung(){
+  const k=$("#aufgabe");
+  const tb=h("tbody");
+  GVS.forEach((g,i)=>{ const satz=g.fertig?g.gv.s.map(x=>K[x[0]].g).join(" und ")+" an "+g.gv.hb.map(x=>K[x[0]].g).join(" und "):"–";
+    tb.append(h("tr",null,h("td",null,String(i+1)),h("td",null,satz),h("td",null,g.fertig?(g.hilfe?"mit Hilfe":"ohne Hilfe"):"offen"))); });
+  k.replaceChildren(
+    h("p",{class:"kicker"},"Auswertung"),
+    h("h2",null,geloest===ANZ?"Alle Geschäftsvorfälle gebucht":"Zwischenstand"),
+    h("p",null,`${geloest} von ${ANZ} Geschäftsvorfällen erledigt, davon ${ohneHilfe} ganz ohne Hilfe.`),
+    h("div",{class:"tabwrap"},h("table",{class:"bilanz"},h("thead",null,h("tr",null,h("th",null,"Nr."),h("th",null,"Buchungssatz"),h("th",null,"Ergebnis"))),tb)),
+    h("p",{class:"klein"},ohneHilfe>=ANZ-1?"Sehr sicher! Weiter geht es mit dem Übertragen ins Hauptbuch.":"Tipp: Mach noch eine Runde mit neuen Geschäftsvorfällen, bis du fast alles ohne Hilfe schaffst."),
+    h("div",{class:"aktionen"},
+      h("button",{class:"primaer",type:"button",onclick:()=>neuerFall(zufallsSeed())},"Neue Runde mit anderen Geschäftsvorfällen"),
+      h("a",{class:"zweit",href:"hauptbuch.html"},"Weiter mit Übung 3: Hauptbuch"),
+      h("button",{class:"zweit",type:"button",onclick:()=>geheZu(-1)},"Übersicht")));
 }
 function zeichneSchema(){
   const s=$("#schema"); if(!G.zeilen.length){ s.replaceChildren(); return; }
@@ -606,7 +698,7 @@ function schrittArt(){
 /* ---------- Schritt 4: Kontenseite ---------- */
 function schrittSeite(){
   const a=arbeitsBereich("Auf welcher Kontoseite wird gebucht?","Trage den Betrag jedes Kontos in die richtige Spalte ein – <b>Soll</b> oder <b>Haben</b>. Die andere Spalte bleibt leer.");
-  const autoHilfe=geloest<3;
+  const autoHilfe=cur<3;
   const mh=h("div",{class:"merkhilfe-ort"});
   if(autoHilfe) mh.append(merkhilfe());
   else mh.append(h("button",{type:"button",class:"zweit",onclick:()=>{ mh.replaceChildren(merkhilfe()); G.hilfe=true; }},"Merkhilfe Kontenaufbau anzeigen"));
@@ -699,16 +791,10 @@ function schrittGrundbuch(){
   }},K[k].g); knoepfe.append(b); });
   a.append(knoepfe,ausgabe,box);
   function fertig(){
-    geloest++; if(!G.hilfe) ohneHilfe++;
-    G.schritt=5; baueKopf();
-    const typ=G.gv.typ, basis=Object.keys(TYP_ERKL).find(t=>typ.startsWith(t));
-    zeige(box,"ok","Buchungssatz fertig",`<b>Wir buchen immer Soll an Haben!</b>`,
-      `Art des Geschäftsvorfalls: <b>${typ}</b>.`+(basis&&!typ.includes("(")?" "+TYP_ERKL[basis]:""),
-      G.hilfe?"":"Komplett ohne Hilfe gelöst – stark!");
-    const w=h("button",{class:"primaer",type:"button",onclick:()=>{ naechsterGV(); window.scrollTo({top:0,behavior:"smooth"}); }},"Nächster Geschäftsvorfall");
-    box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},w));
-    $(".pill").textContent=`gelöst: ${geloest} · davon ohne Hilfe: ${ohneHilfe}`;
-    w.focus();
+    G.fertig=true; G.reihe=reihe.slice(); zaehle(); baueKopf();
+    $$(".schrittleiste li").forEach(li=>{ li.classList.remove("aktiv"); li.classList.add("erledigt"); });
+    $(".pill").textContent=`erledigt: ${geloest} von ${ANZ}`;
+    abschlussBox(box).focus();
   }
 }
 
@@ -716,10 +802,10 @@ function neuerFall(seed){
   RNG=mulberry32(seed*7919+29);
   const konten=AKTIV.concat(PASSIV);
   F={seed, ab:erzeugeBilanz(konten), konten};
-  nr=0; geloest=0; ohneHilfe=0; letzte=[];
+  GVS=planeRunde(); cur=-1; G=null;
   setzeHash(seed); $("#fallnr").textContent=seed;
   $("#bilanz").replaceChildren(bilanzTabelle(F.ab,konten));
-  naechsterGV();
+  zeichne(); window.scrollTo({top:0});
 }
 initMappe();
 neuerFall(startSeed());
