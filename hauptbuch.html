@@ -199,6 +199,24 @@ details[open] summary{margin-bottom:.4rem}
   .hauptbuch{grid-template-columns:minmax(0,1fr)}
 }
 
+.fragen{margin:.2rem 0; padding-left:1.4rem} .fragen li{margin:.15rem 0}
+.gvliste{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.4rem}
+.gvliste .teilkopf{font-size:.8rem; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700; margin-top:.5rem}
+.gvknopf{width:100%; display:grid; grid-template-columns:2rem 1fr auto; gap:.6rem; align-items:center; text-align:left; background:var(--surface); border:2px solid var(--line); border-radius:10px; padding:.5rem .7rem; cursor:pointer; min-height:48px}
+.gvknopf:hover{border-color:var(--accent)}
+.gvknopf .nr{display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700}
+.gvknopf.fertig .nr{background:var(--teal); color:#fff}
+.gvknopf .t{font-size:.93rem}
+.gvknopf .st{font-size:.8rem; color:var(--muted); white-space:nowrap}
+.gvknopf.fertig .st{color:var(--ok); font-weight:700}
+@media (max-width:600px){ .schrittleiste .t{display:none} .schrittleiste li.aktiv .t{display:inline} .gvknopf{grid-template-columns:2rem 1fr} .gvknopf .st{grid-column:2} }
+
+.tkonto .fix.auto{color:var(--muted); font-style:italic}
+#pfad li.auto button{background:var(--line); border-style:dashed; color:var(--muted)}
+.gvknopf.auto .nr{background:var(--line); color:var(--muted)}
+.gvknopf.auto .st{color:var(--muted)}
+.gvknopf .nr{font-size:.85rem}
+
 </style>
 </head>
 <body>
@@ -441,7 +459,7 @@ function initMappe(){
 /* ===== Übung 3: Vom Grundbuch ins Hauptbuch (2-Schritt-Methode) ===== */
 const ANZAHL=5;
 const VERZEICHNIS=[["Grundstücke und Gebäude","GuG"],["Betriebs- und Geschäftsausstattung","BGA"],["Fuhrpark","FP"],["Maschinen","MA"],["Rohstoffe","Rst."],["Hilfsstoffe","Hst."],["Betriebsstoffe","Bst."],["Forderungen aus Lieferung und Leistung","Ford. aLL"],["Bank","BA"],["Kasse","KS"],["Eigenkapital","EK"],["Darlehen","DA"],["Verbindlichkeiten aus Lieferung und Leistung","Verb. aLL"]];
-let F=null, HB=null, P=null, INP={}, att=0, denkZaehler=0, protokoll=[];
+let F=null, HB=null, P=null, INP={}, att=0, denkZaehler=0, protokoll=[], ST=[], ANSICHT="arbeit";
 
 /* ---------- Fall erzeugen ---------- */
 function erzeugeFall(seed){
@@ -496,7 +514,7 @@ function grundbuch(nurNr){
   const box=h("div",{class:"gb"},h("div",{class:"gb-kopf"},h("span",null,"Grundbuch"),h("span",{class:"s"},"Soll"),h("span",{class:"h"},"Haben")));
   F.buchungen.forEach(b=>{
     if(nurNr && b.nr!==nurNr) return;
-    const st=P.typ==="ENDE"?"fertig":(P.typ==="B"&&P.n===b.nr)?"aktuell":(P.typ==="B"&&b.nr<P.n)?"fertig":"spaeter";
+    const st=(ST[b.nr]==="fertig"||ST[b.nr]==="auto")?"fertig":(b.nr===aktPos()&&ANSICHT==="arbeit")?"aktuell":"spaeter";
     const grp=h("div",{class:"gb-b "+(nurNr?"":st)});
     b.s.forEach(([k,v],i)=>grp.append(h("div",{class:"gb-z"},h("span",null,(i===0?b.nr+") ":"")+(i>0?"und ":"")+K[k].g),h("span",{class:"bt s"},eur(v)),h("span"))));
     b.hb.forEach(([k,v])=>grp.append(h("div",{class:"gb-z"},h("span",{class:"einr"},"an "+K[k].g),h("span"),h("span",{class:"bt h"},eur(v)))));
@@ -511,9 +529,10 @@ function verzeichnis(){
 
 /* ---------- Hauptbuch zeichnen ---------- */
 function textFeld(attrs){ return h("input",Object.assign({class:"text",type:"text",autocomplete:"off",autocapitalize:"characters",spellcheck:"false"},attrs||{})); }
-function zeichneHauptbuch(){
+function zeichneHauptbuch(opt){
+  opt=opt||{}; const lesen=!!opt.lesen, mark=opt.markiere;
   const grid=$("#hauptbuch"); grid.replaceChildren(); INP={};
-  const eingabe=P.typ==="AB"||(P.typ==="B"&&P.schritt===1);
+  const eingabe=!lesen&&(P.typ==="AB"||(P.typ==="B"&&P.schritt===1));
   for(const k of F.konten){
     const e=HB[k]; const rows=Math.max(4,e.S.length+1,e.H.length+1);
     INP[k]={};
@@ -523,12 +542,12 @@ function zeichneHauptbuch(){
       for(const side of ["S","H"]){
         const en=e[side][r]; let tdT, tdB;
         if(en){
-          if(P.typ==="B"&&P.schritt===2&&en.buchung===P.n&&!en.txt){
+          if(!lesen&&P.typ==="B"&&P.schritt===2&&en.buchung===P.n&&!en.txt){
             const ti=textFeld({"aria-label":`${kontoName(k)}, ${SEITE[side]}: Nummer und Gegenkonto`,placeholder:"Nr) Gegenk."});
             INP[k][side]={txt:ti,entry:en};
             tdT=h("td",{class:"txt"},ti);
-          } else tdT=h("td",{class:"txt"},h("span",{class:"fix"+(en.korr?" korr":"")},en.txt||""));
-          tdB=h("td",{class:"bet"},h("span",{class:"fix r"+(en.buchung===(P.n||0)&&P.typ==="B"?" neu":"")},eur(en.betrag)));
+          } else tdT=h("td",{class:"txt"},h("span",{class:"fix"+(en.korr?" korr":"")+(en.auto?" auto":"")},en.txt||""));
+          tdB=h("td",{class:"bet"},h("span",{class:"fix r"+((lesen?en.buchung===mark:(en.buchung===(P.n||0)&&P.typ==="B"))?" neu":"")+(en.auto?" auto":"")},eur(en.betrag)));
         } else if(eingabe && r===e[side].length){
           const bi=betragFeld({"aria-label":`${kontoName(k)}, ${SEITE[side]}seite: Betrag`,placeholder:"Betrag"});
           const ti=textFeld({disabled:true,class:"text gesperrt",placeholder:P.typ==="AB"?"":"🔒","aria-label":"gesperrt bis Schritt 2"});
@@ -541,12 +560,12 @@ function zeichneHauptbuch(){
       }
       tb.append(tr);
     }
-    const betroffen=P.typ==="B"&&seiteIn(F.buchungen[P.n-1],k);
+    const betroffen=lesen?(mark>0&&seiteIn(F.buchungen[mark-1],k)):(P.typ==="B"&&seiteIn(F.buchungen[P.n-1],k));
     grid.append(h("div",{class:"konto",id:"konto-"+k},
       h("div",{class:"tk-kopf"},h("span",{class:"s"},"S"),h("span",{class:"n"},kontoName(k)),h("span",{class:"h"},"H")),
       h("table",{class:"tkonto"},h("colgroup",null,h("col",{class:"c-txt"}),h("col",{class:"c-bet"}),h("col",{class:"c-txt"}),h("col",{class:"c-bet"})),tb),
       h("div",{class:"kmsg",id:"msg-"+k})));
-    if(betroffen && P.schritt===2) $("#konto-"+k).classList.add("markiert");
+    if(betroffen && (lesen||P.schritt===2)) $("#konto-"+k).classList.add("markiert");
   }
   // Enter: nächstes Feld bzw. prüfen
   const felder=$$("#hauptbuch input:not([disabled])");
@@ -557,14 +576,95 @@ function kmsg(k, typ, html){ const m=$("#msg-"+k); if(!m) return; m.className="k
 function alleKmsgLeeren(){ $$(".kmsg").forEach(m=>{ m.className="kmsg"; m.innerHTML=""; }); }
 
 /* ---------- Kopf, Steuerung ---------- */
-function baueKopf(){
+function aktPos(){ const i=ST.findIndex(x=>x==="offen"||x==="s2"); return i<0?ANZAHL+1:i; }
+function setzeP(){ const c=aktPos(); P=c===0?{typ:"AB"}:c<=ANZAHL?{typ:"B",n:c,schritt:ST[c]==="s2"?2:1}:{typ:"ENDE"}; }
+const teilName=i=>i===0?"Anfangsbestände":"Buchung "+i;
+function baueKopf(sicht){
+  if(sicht===undefined) sicht=ANSICHT==="arbeit"?aktPos():null;
   const pf=$("#pfad"); pf.replaceChildren();
-  const pos=P.typ==="AB"?0:P.typ==="B"?P.n:ANZAHL+1;
-  ["AB"].concat(F.buchungen.map(b=>String(b.nr))).forEach((t,i)=>pf.append(h("li",{class:(i===pos?"aktiv":"")+(i<pos?" fertig":"")},h("button",{type:"button",disabled:true,title:i===0?"Anfangsbestände":"Buchung "+i},t))));
+  pf.append(h("li",{class:ANSICHT==="uebersicht"?"aktiv":""},h("button",{type:"button",title:"Übersicht","aria-label":"Übersicht",onclick:()=>geheZu(-1)},"☰")));
+  for(let i=0;i<=ANZAHL;i++){
+    const st=ST[i];
+    pf.append(h("li",{class:(i===sicht?"aktiv":"")+(st==="fertig"?" fertig":st==="auto"?" auto":st==="s2"?" begonnen":"")},
+      h("button",{type:"button",title:teilName(i)+(st==="fertig"?" (erledigt)":st==="auto"?" (übersprungen)":""),"aria-label":teilName(i),onclick:()=>geheZu(i)},i===0?"AB":String(i))));
+  }
+}
+function arbeit(){ ANSICHT="arbeit"; setzeP(); zeichneHauptbuch(); steuer(); window.scrollTo({top:0,behavior:"smooth"}); }
+function geheZu(t){
+  if(t<0) return uebersicht();
+  const c=aktPos();
+  if(t===c) return arbeit();
+  if(t<c) return rueckblick(t);
+  return sprungFragen(t,c);
+}
+function satzKurz(b){ return `${b.nr}) `+b.s.map(([k,v])=>`${K[k].g} ${eur(v)}`).join(" und ")+" an "+b.hb.map(([k,v])=>`${K[k].g} ${eur(v)}`).join(" und "); }
+function statusText(i){ const st=ST[i]; return st==="fertig"?"✓ erledigt":st==="auto"?"übersprungen (automatisch eingetragen)":st==="s2"?"begonnen – Schritt 2 offen":i===aktPos()?"als Nächstes dran":"offen"; }
+function uebersicht(){
+  ANSICHT="uebersicht"; baueKopf(null); $("#satzleiste").hidden=true;
+  zeichneHauptbuch({lesen:true});
+  const c=aktPos(), erl=ST.filter(x=>x==="fertig"||x==="auto").length;
+  const liste=h("ol",{class:"gvliste"});
+  for(let i=0;i<=ANZAHL;i++){
+    if(i===1) liste.append(h("li",{class:"teilkopf"},`${ANZAHL} Buchungen – jede in zwei Schritten`));
+    if(i===0) liste.append(h("li",{class:"teilkopf"},"Vorbereitung"));
+    liste.append(h("li",null,h("button",{type:"button",class:"gvknopf"+(ST[i]==="fertig"?" fertig":ST[i]==="auto"?" auto":""),onclick:()=>geheZu(i)},
+      h("span",{class:"nr"},i===0?"AB":String(i)),h("span",{class:"t"},i===0?"Anfangsbestände aus der Eröffnungsbilanz in die Konten eintragen":satzKurz(F.buchungen[i-1])),h("span",{class:"st"},statusText(i)))));
+  }
+  $("#steuer").replaceChildren(
+    h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Übersicht"),h("span",{class:"pill"},`erledigt: ${erl} von ${ANZAHL+1}`)),
+    h("h2",null,"Vom Grundbuch ins Hauptbuch"),
+    h("p",{html:`Du trägst zuerst die <b>Anfangsbestände</b> ein und überträgst dann <b>${ANZAHL} Buchungen</b> aus dem Grundbuch ins Hauptbuch. Jede Buchung in zwei Schritten:`}),
+    h("ol",{class:"fragen"},h("li",{html:"<b>Schritt 1:</b> nur die Beträge – auf der Seite, auf der das Konto im Grundbuch steht"}),h("li",{html:"<b>Schritt 2:</b> Nummer der Buchung und Gegenkonto"})),
+    h("p",{class:"klein"},"Du kannst hier oder oben in der Leiste springen (☰ bringt dich zurück zur Übersicht). Erledigte Teile kannst du dir jederzeit noch einmal ansehen. Weil die Konten von Buchung zu Buchung fortgeführt werden, trägt das Programm übersprungene Teile automatisch (grau) ein, wenn du nach vorn springst."),
+    liste,
+    h("div",{class:"aktionen"},
+      h("button",{class:"primaer",type:"button",onclick:arbeit},c===0?"Mit den Anfangsbeständen beginnen":c<=ANZAHL?`Weiter mit Buchung ${c}`:"Ergebnis ansehen"),
+      h("button",{class:"zweit",type:"button",onclick:()=>neuerFall(zufallsSeed())},"Neuen Fall starten")));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function rueckblick(t){
+  ANSICHT="rueck"; baueKopf(t); $("#satzleiste").hidden=true;
+  zeichneHauptbuch({lesen:true,markiere:t});
+  const auto=ST[t]==="auto";
+  $("#steuer").replaceChildren(
+    h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Rückblick"),h("span",{class:"pill"},auto?"übersprungen":"erledigt")),
+    h("h2",null,teilName(t)),
+    t>0?grundbuch(t):bilanzTabelle(F.ab,F.konten),
+    h("div",{class:"box "+(auto?"info":"ok")},h("p",{class:"label"},auto?"Automatisch eingetragen":"Erledigt"),
+      h("p",null,(auto?"Diesen Teil hast du übersprungen; das Programm hat ihn richtig eingetragen (grau). ":"")+(t>0?"Die Beträge dieser Buchung sind im Hauptbuch fett, die betroffenen Konten sind blau umrandet.":"Die Anfangsbestände sind im Hauptbuch fett."))),
+    h("div",{class:"aktionen"},
+      h("button",{class:"primaer",type:"button",onclick:arbeit},aktPos()<=ANZAHL?`Zurück zu ${teilName(aktPos())}`:"Zum Ergebnis"),
+      h("button",{class:"zweit",type:"button",onclick:()=>geheZu(-1)},"Übersicht")));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function sprungFragen(t,c){
+  ANSICHT="frage"; baueKopf(t); $("#satzleiste").hidden=true;
+  zeichneHauptbuch({lesen:true});
+  const teile=[]; for(let i=c;i<t;i++) if(ST[i]==="offen"||ST[i]==="s2") teile.push(teilName(i));
+  $("#steuer").replaceChildren(
+    h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Springen"),h("span",{class:"pill"},teilName(t))),
+    h("h2",null,`Zu ${teilName(t)} springen?`),
+    h("div",{class:"box hinweis"},h("p",{class:"label"},"Bitte beachten"),
+      h("p",{html:`Die Konten werden von Buchung zu Buchung fortgeführt. Deshalb trägt das Programm <b>${teile.join(", ")}</b> automatisch richtig ein (grau markiert).`}),
+      h("p",null,"Diese Teile gelten als übersprungen und lassen sich in diesem Fall nicht mehr selbst bearbeiten. Zum Üben kannst du jederzeit einen neuen Fall starten.")),
+    h("div",{class:"aktionen"},
+      h("button",{class:"primaer",type:"button",onclick:()=>{ autoEintragen(t); arbeit(); }},`Ja, zu ${teilName(t)} springen`),
+      h("button",{class:"zweit",type:"button",onclick:arbeit},"Nein, zurück")));
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function autoEintragen(t){
+  for(let i=0;i<t;i++){
+    if(ST[i]!=="offen"&&ST[i]!=="s2") continue;
+    if(i===0){ for(const k of F.konten){ const sd=K[k].art==="A"?"S":"H"; HB[k][sd].push({txt:"AB",betrag:F.ab[k],buchung:0,auto:true}); } }
+    else { const b=F.buchungen[i-1];
+      for(const k of gvKonten(b)){ const sd=seiteIn(b,k); const en=HB[k][sd].find(e=>e.buchung===i);
+        if(en){ en.txt=sollText(b,k); en.auto=true; } else HB[k][sd].push({txt:sollText(b,k),betrag:betragIn(b,k),buchung:i,auto:true}); } }
+    ST[i]="auto"; protokoll.push({teil:teilName(i),att:-1});
+  }
 }
 function satzleiste(){
   const l=$("#satzleiste");
-  if(P.typ!=="B"){ l.replaceChildren(); l.hidden=true; return; }
+  if(P.typ!=="B"||ANSICHT!=="arbeit"||P.schritt>2){ l.replaceChildren(); l.hidden=true; return; }
   l.hidden=false;
   const b=F.buchungen[P.n-1];
   l.replaceChildren(h("div",{class:"sl-inhalt"},
@@ -579,9 +679,6 @@ function steuer(){
     s.replaceChildren(
       h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Vorbereitung"),h("span",{class:"pill"},"Anfangsbestände")),
       h("h2",null,"Anfangsbestände eintragen"),
-      h("div",{class:"box info"},h("p",{class:"label"},"So läuft die Übung ab"),
-        h("p",{html:`<b>1.</b> Anfangsbestände aus der Bilanz in die Konten eintragen (jetzt).<br><b>2.</b> ${ANZAHL} Buchungen aus dem Grundbuch ins Hauptbuch übertragen – jede in zwei Schritten: erst die Beträge, dann Nummer und Gegenkonto.`}),
-        h("p",{class:"klein"},"Die Reihenfolge ist fest, weil die Konten von Buchung zu Buchung fortgeführt werden. Oben in der Leiste siehst du, wo du gerade bist (AB, Buchung 1 bis 5). Danach kannst du einen neuen Fall starten.")),
       h("p",{html:"Übertrage die Werte aus der Eröffnungsbilanz als Anfangsbestand (AB) in die Konten. <b>Aktivkonten</b>: AB auf der <b>Sollseite</b>. <b>Passivkonten</b>: AB auf der <b>Habenseite</b>."}),
       h("h3",null,"Bilanz zu Beginn des Geschäftsjahres"),
       bilanzTabelle(F.ab,F.konten),
@@ -678,9 +775,9 @@ function pruefeAB(){
 function abFertig(loesung){
   for(const k of F.konten){ const soll=K[k].art==="A"?"S":"H"; HB[k][soll].push({txt:"AB",betrag:F.ab[k],buchung:0,korr:loesung}); }
   protokoll.push({teil:"Anfangsbestände",att:loesung?3:att});
-  P={typ:"B",n:1,schritt:1};
+  ST[0]="fertig"; ANSICHT="arbeit"; setzeP();
   zeichneHauptbuch(); steuer();
-  const box=rueckmeldung(); zeige(box,loesung?"loesung":"ok",loesung?"Lösung eingetragen":"Anfangsbestände richtig","Jetzt geht es mit Buchung 1 los.");
+  const box=rueckmeldung(); zeige(box,loesung?"loesung":"ok",loesung?"Lösung eingetragen":"Anfangsbestände richtig",P.typ==="B"?`Jetzt geht es mit Buchung ${P.n} los.`:"");
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -737,7 +834,7 @@ function schritt1Fertig(loesung){
   const b=F.buchungen[P.n-1];
   for(const k of gvKonten(b)){ const sd=seiteIn(b,k); HB[k][sd].push({txt:"",betrag:betragIn(b,k),buchung:b.nr,korr:loesung}); }
   protokoll.push({teil:`Buchung ${b.nr}, Schritt 1`,att:loesung?3:att});
-  P={typ:"B",n:P.n,schritt:2};
+  ST[P.n]="s2"; P={typ:"B",n:P.n,schritt:2};
   zeichneHauptbuch(); steuer();
   zeige(rueckmeldung(),loesung?"loesung":"ok",loesung?"Lösung eingetragen – sieh dir die Seiten genau an":"Schritt 1 geschafft",
     `Alle Beträge von Buchung ${b.nr} stehen auf der richtigen Seite. Jetzt folgt Schritt 2: Nummer und Gegenkonto.`);
@@ -806,24 +903,25 @@ function schritt2Fertig(loesung){
   const b=F.buchungen[P.n-1];
   for(const k of gvKonten(b)){ const sd=seiteIn(b,k); const en=HB[k][sd].find(e=>e.buchung===b.nr); en.txt=sollText(b,k); if(loesung) en.korr=en.korr||false; }
   protokoll.push({teil:`Buchung ${b.nr}, Schritt 2`,att:loesung?3:att});
-  const letzte=P.n===ANZAHL;
-  P={typ:"B",n:P.n,schritt:3};
+  ST[P.n]="fertig";
+  const naechste=aktPos(), letzte=naechste>ANZAHL;
+  P={typ:"B",n:P.n,schritt:3}; baueKopf(P.n);
   const box=rueckmeldung();
   $$("#hauptbuch input").forEach(i=>i.disabled=true);
   zeige(box,loesung?"loesung":"ok",loesung?"Lösung eingetragen":`Buchung ${b.nr} vollständig übertragen`,
     `Im Hauptbuch steht jetzt bei jedem Betrag, aus welcher Buchung er kommt und welches Gegenkonto dazugehört.`);
   $$("#steuer .aktionen").forEach(a=>a.remove());
   box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},h("button",{class:"primaer",type:"button",onclick:()=>{
-    P=letzte?{typ:"ENDE"}:{typ:"B",n:b.nr+1,schritt:1}; zeichneHauptbuch(); steuer(); window.scrollTo({top:0,behavior:"smooth"});
-  }},letzte?"Ergebnis ansehen":`Weiter mit Buchung ${b.nr+1}`)));
+    arbeit();
+  }},letzte?"Ergebnis ansehen":`Weiter mit ${teilName(naechste)}`),h("button",{class:"zweit",type:"button",onclick:()=>geheZu(-1)},"Übersicht")));
   $("#satzleiste").hidden=true;
   box.querySelector(".primaer").focus({preventScroll:true});
 }
 
 /* ---------- Ende ---------- */
 function ende(){
-  baueKopf(); satzleiste();
-  const tb=h("tbody"); protokoll.forEach(p=>tb.append(h("tr",null,h("td",null,p.teil),h("td",null,p.att===0?"im ersten Versuch":p.att>=3?"Lösung angezeigt":`nach ${p.att} Hinweis${p.att>1?"en":""}`))));
+  baueKopf(null); satzleiste();
+  const tb=h("tbody"); protokoll.forEach(p=>tb.append(h("tr",null,h("td",null,p.teil),h("td",null,p.att<0?"übersprungen":p.att===0?"im ersten Versuch":p.att>=3?"Lösung angezeigt":`nach ${p.att} Hinweis${p.att>1?"en":""}`))));
   const erste=protokoll.filter(p=>p.att===0).length;
   $("#steuer").replaceChildren(
     h("p",{class:"kicker"},"Geschafft"),
@@ -831,19 +929,19 @@ function ende(){
     h("div",{class:"box regel"},h("p",{class:"label"},"Die 2-Schritt-Methode"),
       h("p",{html:"<b>Schritt 1:</b> Steht ein Konto im Grundbuch im Soll, kommt der Betrag im Hauptbuch auf die Sollseite dieses Kontos. Steht es im Haben, kommt er auf die Habenseite. Nur das Konto selbst zählt – nicht das Gegenkonto."}),
       h("p",{html:"<b>Schritt 2:</b> Erst dann Nummer der Buchung und Gegenkonto davor schreiben."})),
-    h("p",null,`${erste} von ${protokoll.length} Teilen im ersten Versuch richtig. Das Hauptbuch rechts bzw. unten kannst du abfotografieren.`),
+    h("p",null,`${erste} von ${protokoll.filter(p=>p.att>=0).length} selbst bearbeiteten Teilen im ersten Versuch richtig. Das Hauptbuch rechts bzw. unten kannst du abfotografieren.`),
     h("h3",null,"Deine Übersicht"),
     h("table",{class:"bilanz"},h("thead",null,h("tr",null,h("th",null,"Teil"),h("th",null,"Ergebnis"))),tb),
     grundbuch(),
-    h("div",{class:"aktionen"},h("button",{class:"primaer",type:"button",onclick:()=>neuerFall(zufallsSeed())},"Neuen Fall starten")));
+    h("div",{class:"aktionen"},h("button",{class:"primaer",type:"button",onclick:()=>neuerFall(zufallsSeed())},"Neuen Fall starten"),h("button",{class:"zweit",type:"button",onclick:()=>geheZu(-1)},"Übersicht")));
 }
 
 function neuerFall(seed){
   F=erzeugeFall(seed);
   HB={}; F.konten.forEach(k=>HB[k]={S:[],H:[]});
-  P={typ:"AB"}; protokoll=[];
+  ST=Array(ANZAHL+1).fill("offen"); protokoll=[]; setzeP();
   setzeHash(seed); $("#fallnr").textContent=seed;
-  zeichneHauptbuch(); steuer();
+  uebersicht();
   window.scrollTo({top:0});
 }
 window.addEventListener("hashchange",()=>{ const m=location.hash.match(/^#fall-(\d{1,6})$/); if(m&&F&&+m[1]!==F.seed) neuerFall(+m[1]); });
