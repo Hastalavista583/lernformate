@@ -533,7 +533,10 @@ function schrittKonten(){
   function pruefen(){
     if(gew.size<2){ zeige(box,"info","Zu wenige Konten","Bei jeder Buchung sind mindestens zwei Konten betroffen."); return; }
     const zuviel=[...gew].filter(k=>!soll.includes(k)), fehlt=soll.filter(k=>!gew.has(k));
-    reihe.forEach(k=>{ chips[k].classList.remove("ok","fehler"); if(gew.has(k)) chips[k].classList.add(soll.includes(k)?"ok":"fehler"); });
+    reihe.forEach(k=>{ if(gew.has(k)) chips[k].classList.add(soll.includes(k)?"ok":"fehler"); });
+    /* Falsche Konten bleiben rot markiert, zählen aber nicht mehr mit */
+    zuviel.forEach(k=>{ gew.delete(k); chips[k].setAttribute("aria-pressed","false"); chips[k].disabled=true; chips[k].title="nicht betroffen"; });
+    G.wahl=G.wahl.filter(k=>gew.has(k));
     if(!zuviel.length && !fehlt.length){ fertig(); return; }
     att++; G.hilfe=true;
     if(att>=3){
@@ -543,7 +546,7 @@ function schrittKonten(){
       fertig(true); return;
     }
     const t1=[`Es sind genau <b>${soll.length} Konten</b> betroffen.`];
-    if(zuviel.length) t1.push("Rot markierte Konten kommen in diesem Geschäftsvorfall nicht vor.");
+    if(zuviel.length) t1.push("Rot markierte Konten kommen in diesem Geschäftsvorfall nicht vor. Sie bleiben markiert, zählen aber nicht mehr mit – du musst sie nicht abwählen.");
     else t1.push("Es fehlt noch ein Konto. Welche Wörter im Text deuten auf ein Konto hin?");
     const t2=[];
     if(zuviel.length) t2.push(`${zuviel.map(k=>K[k].g).join(", ")} ${zuviel.length>1?"sind":"ist"} nicht betroffen.`);
