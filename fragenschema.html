@@ -176,8 +176,7 @@ footer a{color:var(--accent)}
 .gb-z .einr{padding-left:1.5rem}
 button.link{background:none; border:0; color:var(--accent); text-decoration:underline; cursor:pointer; padding:0; font-weight:600}
 .stufe button{min-height:40px; font-size:.9rem}
-.mappe h3{margin-bottom:.6rem}
-#merkhilfe-mappe{margin-top:1rem}
+main.einspaltig{max-width:920px}
 @media (max-width:700px){
   .fs-kopf{display:none}
   .fs-zeile{grid-template-columns:1fr 1fr; gap:.15rem .8rem}
@@ -219,16 +218,9 @@ button.link{background:none; border:0; color:var(--accent); text-decoration:unde
   <ol id="pfad" aria-label="Stationen"></ol>
   <div class="status"><div><span class="lbl">Fall</span><span class="wert" id="fallnr">–</span></div></div>
 </header>
-<main class="layout">
+<main class="einspaltig">
   <section id="aufgabe" class="karte aufgabe" aria-live="polite"></section>
-  <aside class="karte mappe" id="mappe" aria-label="Unterlagen">
-    <button type="button" class="zweit mappe-zu">← Zurück zur Aufgabe</button>
-    <h3>Bilanz zu Beginn des Geschäftsjahres</h3>
-    <div id="bilanz"></div>
-    <div id="merkhilfe-mappe"></div>
-  </aside>
 </main>
-<button type="button" class="primaer fab">Bilanz</button>
 
 <footer>Übungsmodus: Es gibt keine Punkte. Hinweise kommen nach jedem Fehlversuch, die Lösung nach dem dritten. Es werden keine Daten gespeichert oder gesendet.</footer>
 <script>
@@ -463,6 +455,18 @@ const TYP_ERKL={
   "Aktiv-Passiv-Minderung":"Ein Aktivkonto und ein Passivkonto nehmen ab. Die Bilanzsumme sinkt."
 };
 const ANZ_ZWEI=5, ANZ_DREI=3, ANZ=ANZ_ZWEI+ANZ_DREI;
+const ART_ERKL={
+  GuG:"Grundstücke und Gebäude gehören dem Unternehmen – sie sind Vermögen",
+  MA:"Maschinen gehören dem Unternehmen – sie sind Vermögen",
+  FP:"Die Fahrzeuge des Fuhrparks gehören dem Unternehmen – sie sind Vermögen",
+  BGA:"Die Betriebs- und Geschäftsausstattung gehört dem Unternehmen – sie ist Vermögen",
+  FO:"Forderungen sind Ansprüche auf Geld von Kunden – sie sind Vermögen",
+  BA:"Das Guthaben auf dem Bankkonto ist Vermögen",
+  KS:"Das Bargeld in der Kasse ist Vermögen",
+  EK:"Das Eigenkapital ist das Kapital des Inhabers – es steht auf der Passivseite",
+  DA:"Ein Darlehen ist eine Schuld bei der Bank – Fremdkapital auf der Passivseite",
+  VB:"Verbindlichkeiten sind Schulden bei Lieferanten – Fremdkapital auf der Passivseite"
+};
 let F=null, G=null, GVS=[], cur=-1, geloest=0, ohneHilfe=0;
 
 function zeige(box, typ, label, ...texte){
@@ -688,11 +692,11 @@ function schrittAuswirkung(){
     ()=>G.zeilen.map(k=>`${K[k].g}: ${G.gv.w[k]}`).join("<br>"));
 }
 function schrittArt(){
-  auswahlSchritt("Um welche Kontenart handelt es sich?","Schau in die Bilanz: Aktivkonten stehen links (Aktiva), Passivkonten rechts (Passiva).",
+  auswahlSchritt("Um welche Kontenart handelt es sich?","Aktivkonten zeigen das <b>Vermögen</b> (Aktiva), Passivkonten das <b>Kapital</b> – also Eigenkapital und Schulden (Passiva).",
     [["A","Aktivkonto"],["P","Passivkonto"]], k=>G.info[k].art,
-    k=>`Steht <b>${K[k].g}</b> in der Bilanz links oder rechts? <button type="button" class="link" onclick="window.mappeAuf&&mappeAuf()">Bilanz öffnen</button>`,
-    k=>`${K[k].g} steht in der Bilanz auf der ${K[k].art==="A"?"Aktivseite (links, Vermögen)":"Passivseite (rechts, Kapital)"}.`,
-    ()=>G.zeilen.map(k=>`${K[k].g} steht auf der ${K[k].art==="A"?"Aktivseite":"Passivseite"} der Bilanz → ${ART[K[k].art]}.`).join("<br>"));
+    k=>`Gehört <b>${K[k].g}</b> zum Vermögen des Unternehmens (Aktiva) oder zum Kapital – Eigenkapital oder Schulden (Passiva)?`,
+    k=>`${ART_ERKL[k]} → <b>${ART[K[k].art]}</b>.`,
+    ()=>G.zeilen.map(k=>`${ART_ERKL[k]} → ${ART[K[k].art]}.`).join("<br>"));
 }
 
 /* ---------- Schritt 4: Kontenseite ---------- */
@@ -804,10 +808,8 @@ function neuerFall(seed){
   F={seed, ab:erzeugeBilanz(konten), konten};
   GVS=planeRunde(); cur=-1; G=null;
   setzeHash(seed); $("#fallnr").textContent=seed;
-  $("#bilanz").replaceChildren(bilanzTabelle(F.ab,konten));
   zeichne(); window.scrollTo({top:0});
 }
-initMappe();
 neuerFall(startSeed());
 
 </script>
