@@ -217,6 +217,14 @@ details[open] summary{margin-bottom:.4rem}
 .gvknopf.auto .st{color:var(--muted)}
 .gvknopf .nr{font-size:.85rem}
 
+.abk-knopf{position:fixed; right:14px; bottom:14px; z-index:50; box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.abk-schleier{position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:70}
+.abk-panel{position:fixed; z-index:71; right:14px; bottom:14px; width:min(440px,calc(100% - 28px)); max-height:calc(100vh - 28px); overflow:auto; box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.abk-kopf{display:flex; justify-content:space-between; align-items:center; gap:.6rem; margin-bottom:.2rem}
+.abk-panel .verz td,.abk-panel .verz th{font-size:.95rem; padding:.3rem .4rem}
+body{padding-bottom:84px}
+@media (max-width:600px){ .abk-panel{right:0; left:0; bottom:0; width:100%; border-radius:14px 14px 0 0; max-height:85vh} }
+
 </style>
 </head>
 <body>
@@ -231,6 +239,13 @@ details[open] summary{margin-bottom:.4rem}
   <section id="steuer" class="karte aufgabe steuer" aria-live="polite"></section>
   <section id="hauptbuch" class="hauptbuch" aria-label="Hauptbuch"></section>
 </main>
+<button type="button" class="primaer abk-knopf" id="abk-knopf" aria-haspopup="dialog" aria-controls="abk-panel">Abkürzungen</button>
+<div class="abk-schleier" id="abk-schleier" hidden></div>
+<div class="karte abk-panel" id="abk-panel" role="dialog" aria-modal="true" aria-labelledby="abk-titel" hidden>
+  <div class="abk-kopf"><h3 id="abk-titel">Verzeichnis der Abkürzungen</h3><button type="button" class="zweit" id="abk-zu">Schließen</button></div>
+  <p class="klein">Diese Abkürzungen darfst du in Schritt 2 für die Gegenkonten verwenden.</p>
+  <div id="abk-liste"></div>
+</div>
 
 <footer>Übungsmodus: Es gibt keine Punkte. Hinweise kommen nach jedem Fehlversuch, die Lösung nach dem dritten. Es werden keine Daten gespeichert oder gesendet.</footer>
 <script>
@@ -696,7 +711,7 @@ function steuer(){
           h("p",{html:"Das Gegenkonto spielt in Schritt 1 <b>keine Rolle</b>. Die Felder für Nummer und Gegenkonto sind noch gesperrt. Beträge immer in die oberste freie Zeile."}))
         :h("div",{class:"box regel"},h("p",{class:"label"},"So gehst du vor"),
           h("p",{html:`Trage links neben jedem neuen Betrag die <b>Nummer der Buchung</b> und das <b>Gegenkonto</b> ein, z. B. <b>3) KS</b> (Buchung 3, Gegenkonto Kasse). Das Gegenkonto steht im Buchungssatz auf der <b>anderen Seite</b>. Gibt es zwei Gegenkonten, trennst du sie mit „/“.`}),
-          h("details",null,h("summary",null,"Verzeichnis der Abkürzungen"),verzeichnis())),
+          h("button",{type:"button",class:"zweit",onclick:abkAuf},"Verzeichnis der Abkürzungen öffnen")),
       h("div",{id:"denk"}),
       h("div",{class:"aktionen"},h("button",{class:"primaer",type:"button",onclick:pruefen},s1?"Beträge prüfen":"Nummern und Gegenkonten prüfen")),
       h("div",{id:"rueck"}),
@@ -944,6 +959,15 @@ function neuerFall(seed){
   uebersicht();
   window.scrollTo({top:0});
 }
+/* ---------- Abkürzungsverzeichnis: jederzeit einblendbar ---------- */
+let abkZuletzt=null;
+function abkAuf(){ abkZuletzt=document.activeElement; $("#abk-panel").hidden=false; $("#abk-schleier").hidden=false; $("#abk-zu").focus(); }
+function abkZu(){ $("#abk-panel").hidden=true; $("#abk-schleier").hidden=true; if(abkZuletzt&&abkZuletzt.focus) abkZuletzt.focus({preventScroll:true}); }
+$("#abk-liste").append(verzeichnis());
+$("#abk-knopf").addEventListener("click",abkAuf);
+$("#abk-zu").addEventListener("click",abkZu);
+$("#abk-schleier").addEventListener("click",abkZu);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&!$("#abk-panel").hidden) abkZu(); });
 window.addEventListener("hashchange",()=>{ const m=location.hash.match(/^#fall-(\d{1,6})$/); if(m&&F&&+m[1]!==F.seed) neuerFall(+m[1]); });
 neuerFall(startSeed());
 
