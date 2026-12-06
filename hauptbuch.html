@@ -147,14 +147,16 @@ footer a{color:var(--accent)}
 
 .hb-layout{display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.35fr); gap:clamp(14px,2.2vw,24px); align-items:start}
 .steuer{position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto}
-.hauptbuch{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 18px}
-.konto{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.55rem .6rem .4rem; min-width:0}
+.hauptbuch{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr)); gap:14px 18px}
+.konto{background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:.55rem .6rem .4rem; min-width:0; container-type:inline-size}
 .konto.markiert{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
-.tkonto col.c-txt{width:38%} .tkonto col.c-bet{width:62%}
+.tkonto col.c-txt{width:36%} .tkonto col.c-bet{width:64%}
 .tkonto{table-layout:fixed}
 .tkonto td{height:44px; padding:2px 3px}
-.tkonto td.txt input{font-size:16px; padding:.2rem .3rem}
-.tkonto .fix{font-size:.95rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tkonto td.txt input{font-size:16px; padding:.2rem .3rem; width:100%}
+.tkonto .fix{font-size:.95rem; font-size:clamp(.78rem,4.1cqi,.95rem); padding:0 .25rem}
+.tkonto td.bet .fix{white-space:nowrap}
+.tkonto td.txt .fix{line-height:1.15; overflow-wrap:break-word}
 .tkonto .fix.neu{font-weight:700}
 .tkonto .fix.korr{color:var(--bad)}
 .tk-kopf .n{font-size:.98rem}
@@ -225,6 +227,13 @@ details[open] summary{margin-bottom:.4rem}
 body{padding-bottom:84px}
 @media (max-width:600px){ .abk-panel{right:0; left:0; bottom:0; width:100%; border-radius:14px 14px 0 0; max-height:85vh} }
 
+@media (max-width:1000px){
+  .abk-knopf{display:none}
+  body{padding-bottom:20px}
+  .sl-schmal{display:flex; justify-content:flex-end}
+  .sl-knoepfe{display:flex; flex-direction:column; gap:.3rem}
+  .sl-knoepfe .klein-btn{min-height:40px}
+}
 </style>
 </head>
 <body>
@@ -234,7 +243,7 @@ body{padding-bottom:84px}
   <ol id="pfad" aria-label="Stationen"></ol>
   <div class="status"><div><span class="lbl">Fall</span><span class="wert" id="fallnr">–</span></div></div>
 </header>
-<div id="satzleiste" class="satzleiste" aria-hidden="true"></div>
+<div id="satzleiste" class="satzleiste"></div>
 <main class="hb-layout">
   <section id="steuer" class="karte aufgabe steuer" aria-live="polite"></section>
   <section id="hauptbuch" class="hauptbuch" aria-label="Hauptbuch"></section>
@@ -561,7 +570,7 @@ function zeichneHauptbuch(opt){
             const ti=textFeld({"aria-label":`${kontoName(k)}, ${SEITE[side]}: Nummer und Gegenkonto`,placeholder:"Nr) Gegenk."});
             INP[k][side]={txt:ti,entry:en};
             tdT=h("td",{class:"txt"},ti);
-          } else tdT=h("td",{class:"txt"},h("span",{class:"fix"+(en.korr?" korr":"")+(en.auto?" auto":"")},en.txt||""));
+          } else tdT=h("td",{class:"txt"},h("span",{class:"fix"+(en.korr?" korr":"")+(en.auto?" auto":"")},(en.txt||"").replace(/\//g,"/​")));
           tdB=h("td",{class:"bet"},h("span",{class:"fix r"+((lesen?en.buchung===mark:(en.buchung===(P.n||0)&&P.typ==="B"))?" neu":"")+(en.auto?" auto":"")},eur(en.betrag)));
         } else if(eingabe && r===e[side].length){
           const bi=betragFeld({"aria-label":`${kontoName(k)}, ${SEITE[side]}seite: Betrag`,placeholder:"Betrag"});
@@ -615,7 +624,7 @@ function geheZu(t){
 function satzKurz(b){ return `${b.nr}) `+b.s.map(([k,v])=>`${K[k].g} ${eur(v)}`).join(" und ")+" an "+b.hb.map(([k,v])=>`${K[k].g} ${eur(v)}`).join(" und "); }
 function statusText(i){ const st=ST[i]; return st==="fertig"?"✓ erledigt":st==="auto"?"übersprungen (automatisch eingetragen)":st==="s2"?"begonnen – Schritt 2 offen":i===aktPos()?"als Nächstes dran":"offen"; }
 function uebersicht(){
-  ANSICHT="uebersicht"; baueKopf(null); $("#satzleiste").hidden=true;
+  ANSICHT="uebersicht"; baueKopf(null); satzleiste();
   zeichneHauptbuch({lesen:true});
   const c=aktPos(), erl=ST.filter(x=>x==="fertig"||x==="auto").length;
   const liste=h("ol",{class:"gvliste"});
@@ -638,7 +647,7 @@ function uebersicht(){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function rueckblick(t){
-  ANSICHT="rueck"; baueKopf(t); $("#satzleiste").hidden=true;
+  ANSICHT="rueck"; baueKopf(t); satzleiste();
   zeichneHauptbuch({lesen:true,markiere:t});
   const auto=ST[t]==="auto";
   $("#steuer").replaceChildren(
@@ -653,7 +662,7 @@ function rueckblick(t){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function sprungFragen(t,c){
-  ANSICHT="frage"; baueKopf(t); $("#satzleiste").hidden=true;
+  ANSICHT="frage"; baueKopf(t); satzleiste();
   zeichneHauptbuch({lesen:true});
   const teile=[]; for(let i=c;i<t;i++) if(ST[i]==="offen"||ST[i]==="s2") teile.push(teilName(i));
   $("#steuer").replaceChildren(
@@ -679,13 +688,15 @@ function autoEintragen(t){
 }
 function satzleiste(){
   const l=$("#satzleiste");
-  if(P.typ!=="B"||ANSICHT!=="arbeit"||P.schritt>2){ l.replaceChildren(); l.hidden=true; return; }
   l.hidden=false;
-  const b=F.buchungen[P.n-1];
+  const abk=()=>h("button",{type:"button",class:"zweit klein-btn","aria-haspopup":"dialog",onclick:abkAuf},"Abkürzungen");
+  if(!P||P.typ!=="B"||ANSICHT!=="arbeit"||P.schritt>2){
+    l.replaceChildren(h("div",{class:"sl-inhalt sl-schmal"},abk())); return;
+  }
   l.replaceChildren(h("div",{class:"sl-inhalt"},
     h("span",{class:"sl-schritt"},`Buchung ${P.n} · Schritt ${P.schritt}`),
-    grundbuch(P.n),
-    h("button",{type:"button",class:"primaer klein-btn",onclick:pruefen},"Prüfen")));
+    h("div",{"aria-hidden":"true"},grundbuch(P.n)),
+    h("div",{class:"sl-knoepfe"},h("button",{type:"button",class:"primaer klein-btn",onclick:pruefen},"Prüfen"),abk())));
 }
 function steuer(){
   baueKopf(); satzleiste();
@@ -929,7 +940,7 @@ function schritt2Fertig(loesung){
   box.append(h("div",{class:"aktionen",style:"margin-top:.7rem"},h("button",{class:"primaer",type:"button",onclick:()=>{
     arbeit();
   }},letzte?"Ergebnis ansehen":`Weiter mit ${teilName(naechste)}`),h("button",{class:"zweit",type:"button",onclick:()=>geheZu(-1)},"Übersicht")));
-  $("#satzleiste").hidden=true;
+  satzleiste();
   box.querySelector(".primaer").focus({preventScroll:true});
 }
 

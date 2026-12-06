@@ -105,9 +105,9 @@ input.korrigiert{border-color:var(--bad) !important; border-style:dashed !import
 .tk-kopf .s{color:var(--soll)} .tk-kopf .h{color:var(--haben)} .tk-kopf .n{text-align:center}
 .tkonto td{padding:2px 4px; border-bottom:1px dotted var(--line); height:46px; vertical-align:middle}
 .tkonto td.sl{border-right:2px solid var(--ink)}
-.tkonto td.txt{width:36%}
+.tkonto td.txt{width:3.4rem}
 .tkonto .fix{display:block; padding:0 .35rem}
-.tkonto .fix.r{text-align:right}
+.tkonto .fix.r{text-align:right; white-space:nowrap}
 
 /* Schublade für Unterlagen */
 .layout{display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:clamp(14px,2.5vw,26px); align-items:start}
@@ -437,7 +437,7 @@ function stationsKarte(nr, titel, pill){
   const k=$("#aufgabe"); k.replaceChildren(
     h("div",{class:"kopfzeile"},h("p",{class:"kicker"},"Station "+nr+" von "+STATIONEN.length),h("span",{class:"pill"},pill)),
     h("h2",null,titel),
-    nr===1?h("p",{class:"klein"},"Die Übung hat fünf Stationen: "+STATIONEN.map((n,i)=>(i+1)+". "+n).join(" · ")+". Du kannst oben jederzeit zu einer Station springen."):null);
+    nr===1?h("p",{class:"klein"},"Die Übung hat fünf Stationen: "+STATIONEN.map((n,i)=>(i+1)+". "+n).join(" · ")+". Du kannst oben jederzeit zu einer Station springen."):"");
   return k;
 }
 function weiterKnopf(text, fn){ return h("button",{class:"primaer",type:"button",onclick:fn},text); }

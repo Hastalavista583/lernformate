@@ -606,7 +606,7 @@ function zeichneSchema(){
 }
 function arbeitsBereich(titel, erkl){
   const a=$("#arbeit");
-  a.replaceChildren(h("p",{class:"frage"},`${G.schritt+1}. ${titel}`),erkl?h("p",{class:"klein",html:erkl}):null);
+  a.replaceChildren(h("p",{class:"frage"},`${G.schritt+1}. ${titel}`),erkl?h("p",{class:"klein",html:erkl}):"");
   return a;
 }
 function erledigt(text, weiter){
